@@ -64,6 +64,10 @@
   #palabra.tiembla span{animation:temblor .12s linear infinite}
   #palabra.roto i{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--g)) scale(.6)}
   @keyframes temblor{0%,100%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
+  #palabra.tiembla.fuerte span{animation:temblor2 .09s linear infinite}
+  @keyframes temblor2{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(6px,-3px) rotate(2.5deg)}50%{transform:translate(-6px,4px) rotate(-3deg)}75%{transform:translate(3px,5px) rotate(1.5deg)}}
+  #c.sismo{animation:sismo .13s linear infinite}
+  @keyframes sismo{0%,100%{transform:translate(0,0)}33%{transform:translate(5px,-4px)}66%{transform:translate(-5px,3px)}}
 </style>
 <div id="bloom" class="capa fuera"><div id="palabra" role="img" aria-label="BLOOM."></div></div>
 
@@ -95,6 +99,12 @@
   <p>Porque siempre voy a desear verte florecer, incluso en aquellos días en los que no pueda estar cerca para verlo. ❤️</p>
   <button id="repetir" type="button">Leer otra vez</button>
 </div>
+<style>
+  #sonido{position:fixed;z-index:5;top:max(10px,env(safe-area-inset-top));right:10px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:16px}
+  #sonido[hidden]{display:none}
+</style>
+<button id="sonido" type="button" aria-label="Silenciar" hidden>🔊</button>
+<audio id="musica" loop preload="auto"><source src="music.mp3" type="audio/mpeg"><source src="Music.mp3" type="audio/mpeg"></audio>
 <p id="aviso">Este navegador no puede dibujar la animación. Ábrelo en Chrome o Safari actualizado.</p>
 
 <script>
@@ -444,6 +454,178 @@ function encuadre() {
 addEventListener('resize', encuadre);
 encuadre();
 
+/* ---------- efectos de sonido: temblor, derrumbe y construcción ---------- */
+function crearSonido(ac) {
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const azar = (a, b) => a + Math.random()*(b - a);
+  const limite = ac.createDynamicsCompressor();
+  limite.threshold.value = -10; limite.knee.value = 6; limite.ratio.value = 8;
+  limite.connect(ac.destination);
+  const master = ac.createGain(); master.gain.value = 0.85; master.connect(limite);
+
+  // eco grande y oscuro
+  const eco = ac.createConvolver(), largo = Math.floor(ac.sampleRate * 3);
+  const ir = ac.createBuffer(2, largo, ac.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    for (let i = 0, y = 0; i < largo; i++) { y += 0.22*((Math.random()*2 - 1) - y); d[i] = y * Math.pow(1 - i/largo, 2.4); }
+  }
+  eco.buffer = ir;
+  const retorno = ac.createGain(); retorno.gain.value = 0.55; eco.connect(retorno); retorno.connect(master);
+  const bus = ac.createGain(); bus.connect(master); bus.connect(eco);
+
+  // saturación: añade armónicos para que los bajos se oigan también en un teléfono
+  const sat = ac.createWaveShaper(), curva = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) curva[i] = Math.tanh((i/511.5 - 1) * 2.6) * 0.8;
+  sat.curve = curva; sat.connect(bus);
+
+  const blanco = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const marron = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate);
+  { const b = blanco.getChannelData(0), m = marron.getChannelData(0);
+    for (let i = 0; i < b.length; i++) b[i] = Math.random()*2 - 1;
+    for (let i = 0, y = 0; i < m.length; i++) { y = (y + 0.02*(Math.random()*2 - 1)) / 1.02; m[i] = y*3.5; } }
+
+  function ganancia(destino) { const g = ac.createGain(); g.gain.value = 0.0001; g.connect(destino); return g; }
+  function envolvente(t, ataque, vol, dur, destino) {
+    const g = ganancia(destino);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + ataque);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    return g;
+  }
+  function filtro(tipo, f, q, destino) {
+    const n = ac.createBiquadFilter(); n.type = tipo; n.frequency.value = f; n.Q.value = q; n.connect(destino); return n;
+  }
+  function ruido(t, buffer, dur, destino) {
+    const s = ac.createBufferSource(); s.buffer = buffer; s.loop = true;
+    s.connect(destino); s.start(t, Math.random()*(buffer.duration - 0.1)); s.stop(t + dur + 0.05);
+    return s;
+  }
+  function osc(t, tipo, f, dur, destino) {
+    const o = ac.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(f, t);
+    o.connect(destino); o.start(t); o.stop(t + dur + 0.05); return o;
+  }
+  // golpe seco: un trozo de piedra o una grieta
+  function piedra(t, f, q, dur, vol) {
+    ruido(t, blanco, dur, filtro('bandpass', f, q, envolvente(t, 0.002, vol, dur, bus)));
+  }
+  // impacto grave
+  function golpe(t, desde, hasta, dur, vol) {
+    osc(t, 'sine', desde, dur, envolvente(t, 0.008, vol, dur, sat)).frequency.exponentialRampToValueAtTime(hasta, t + dur*0.6);
+  }
+
+  return {
+    // terremoto: retumbo que crece, crujidos y grietas cada vez más seguidas
+    tension(t) {
+      const D = 2.6;
+      const temblor = ganancia(sat), sub = ganancia(sat);
+      for (let x = 0; x < D; x += 0.055) {
+        temblor.gain.linearRampToValueAtTime((0.2 + 1.1*x/D) * azar(0.45, 1), t + x);
+        sub.gain.linearRampToValueAtTime((0.1 + 0.5*x/D) * azar(0.65, 1), t + x);
+      }
+      temblor.gain.linearRampToValueAtTime(0.0001, t + D + 0.1);
+      sub.gain.linearRampToValueAtTime(0.0001, t + D + 0.1);
+      ruido(t, marron, D + 0.1, filtro('lowpass', 320, 1, temblor));
+      osc(t, 'sine', 38, D + 0.1, sub); osc(t, 'sine', 57, D + 0.1, sub).frequency.linearRampToValueAtTime(74, t + D);
+      for (let i = 0; i < 34; i++) {
+        const p = Math.pow(Math.random(), 0.55);
+        piedra(t + p*D, azar(600, 3200), 2.5, azar(0.015, 0.07), 0.1 + 0.55*p*p);
+      }
+      [0.7, 1.5, 2.05].forEach((x, i) => {
+        const g = filtro('bandpass', 430 + i*90, 7, envolvente(t + x, 0.08, 0.5, 0.55, bus));
+        osc(t + x, 'sawtooth', azar(62, 82), 0.55, g).frequency.linearRampToValueAtTime(azar(38, 50), t + x + 0.55);
+      });
+    },
+    // derrumbe y después la construcción
+    estallido(t) {
+      golpe(t, 120, 30, 1.9, 1.1);
+      const onda = filtro('lowpass', 1800, 0.7, envolvente(t, 0.005, 0.9, 1.4, sat));
+      onda.frequency.setValueAtTime(1800, t); onda.frequency.exponentialRampToValueAtTime(110, t + 1.3);
+      ruido(t, blanco, 1.4, onda);
+      piedra(t, 2600, 0.6, 0.16, 0.8);
+      for (let i = 0; i < 180; i++) {   // escombros cayendo
+        const p = Math.pow(Math.random(), 1.7);
+        piedra(t + 0.04 + p*2.5, 130 * Math.pow(17, Math.pow(Math.random(), 1.6)), azar(1, 4), azar(0.03, 0.16), 0.5*(1 - p*0.85));
+      }
+      [0.35, 0.72, 1.2].forEach((x, i) => golpe(t + x, 85 - i*12, 32, 0.6, 0.55 - i*0.12));
+      ruido(t, marron, 3.8, filtro('lowpass', 190, 1, envolvente(t, 0.05, 0.8, 3.8, sat)));
+
+      // construcción: un zumbido grave que se abre y sube
+      const ini = t + 2.3, dur = 9.4;
+      const vol = ganancia(bus), abre = filtro('lowpass', 110, 4, vol);
+      abre.frequency.setValueAtTime(110, ini); abre.frequency.exponentialRampToValueAtTime(1300, ini + 9);
+      vol.gain.setValueAtTime(0.0001, ini);
+      vol.gain.linearRampToValueAtTime(0.09, ini + 2);
+      vol.gain.linearRampToValueAtTime(0.19, ini + 8.9);
+      vol.gain.exponentialRampToValueAtTime(0.0001, ini + dur);
+      for (const m of [26, 38, 45, 50]) for (const d of [-9, 8]) osc(ini, 'sawtooth', hz(m), dur, abre).detune.value = d;
+      // latidos que se aceleran
+      for (let x = 0.2, paso = 1.15; x < 8.6; x += paso, paso *= 0.89) {
+        golpe(t + 2.3 + x, 74, 40, 0.34, 0.22 + 0.04*x);
+        golpe(t + 2.3 + x + 0.17, 62, 36, 0.3, 0.14 + 0.025*x);
+      }
+      // piezas que encajan
+      for (let i = 0; i < 90; i++) {
+        const p = Math.pow(Math.random(), 0.7);
+        piedra(ini + p*8.6, azar(180, 900), 5, azar(0.02, 0.06), 0.06 + 0.16*p);
+      }
+      // aire que sube antes del final
+      const sube = filtro('bandpass', 220, 1.2, envolvente(t + 8.4, 2.9, 0.4, 3.1, bus));
+      sube.frequency.setValueAtTime(220, t + 8.4); sube.frequency.exponentialRampToValueAtTime(2600, t + 11.4);
+      ruido(t + 8.4, blanco, 3.1, sube);
+    },
+    // la rosa completa: un golpe profundo y un acorde cálido y largo
+    florecer(t) {
+      golpe(t, 70, 34, 3, 0.9);
+      const calido = filtro('lowpass', 950, 0.6, envolvente(t, 0.35, 0.3, 5.5, bus));
+      for (const m of [38, 50, 57, 62, 66]) for (const d of [-7, 7]) {
+        const g = ac.createGain(); g.gain.value = 0.22; g.connect(calido);
+        osc(t, 'sawtooth', hz(m), 5.5, g).detune.value = d;
+      }
+    },
+    volumen(v, t) { master.gain.setTargetAtTime(v, t, 0.08); }
+  };
+}
+
+/* ---------- música (music.mp3) y control del sonido ---------- */
+const MUSICA_ALTA = 0.75, MUSICA_BAJA = 0.14;
+let ac = null, son = null, volMusica = null, mudo = false, empezado = false;
+function sonar(nombre, retraso = 0) {
+  try { if (son) son[nombre](ac.currentTime + 0.03 + retraso); } catch (e) {}
+}
+function musicaA(v, retraso = 0, suavidad = 0.3) {
+  try { if (volMusica) volMusica.gain.setTargetAtTime(v, ac.currentTime + retraso, suavidad); } catch (e) {}
+}
+function encender() {
+  const pista = $('musica'), Contexto = window.AudioContext || window.webkitAudioContext;
+  try {
+    if (!ac && Contexto) {
+      ac = new Contexto(); son = crearSonido(ac);
+      if (location.protocol !== 'file:') {
+        volMusica = ac.createGain(); volMusica.gain.value = MUSICA_ALTA; volMusica.connect(ac.destination);
+        ac.createMediaElementSource(pista).connect(volMusica);
+      }
+    }
+    if (ac) ac.resume();
+  } catch (e) {}
+  empezado = true;
+  $('sonido').hidden = false;
+  const p = pista.play(); if (p) p.catch(() => {});
+}
+$('sonido').addEventListener('click', () => {
+  mudo = !mudo;
+  $('musica').muted = mudo;
+  try { son.volumen(mudo ? 0 : 0.85, ac.currentTime); ac.resume(); } catch (e) {}
+  $('sonido').textContent = mudo ? '🔇' : '🔊';
+  $('sonido').setAttribute('aria-label', mudo ? 'Activar sonido' : 'Silenciar');
+});
+document.addEventListener('visibilitychange', () => {
+  if (!empezado) return;
+  if (document.hidden) { $('musica').pause(); if (ac) ac.suspend(); }
+  else { if (ac) ac.resume(); const p = $('musica').play(); if (p) p.catch(() => {}); }
+});
+document.addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') ac.resume(); });
+
 /* ---------- interacción ---------- */
 let inicio = null, giro = 0, vel = 0, arrastre = null, temporizadores = [];
 canvas.addEventListener('pointerdown', e => { arrastre = e.clientX; vel = 0; canvas.setPointerCapture(e.pointerId); });
@@ -508,9 +690,16 @@ function estallar() {
     const c = sp.getBoundingClientRect(); src[i*2] = c.left + c.width/2; src[i*2+1] = c.top + c.height/2;
   });
   palabra.classList.add('tiembla');
-  luego(0.9, () => {
-    palabra.classList.remove('tiembla'); palabra.classList.add('roto');
+  sonar('tension'); musicaA(MUSICA_BAJA);
+  const vibrar = p => { try { if (!mudo && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+  vibrar([40,90,50,80,60,60]);
+  luego(1.3, () => { palabra.classList.add('fuerte'); canvas.classList.add('sismo'); vibrar([90,40,110,30,130,30,160,20,200]); });
+  luego(2.6, () => {
+    palabra.classList.remove('tiembla','fuerte'); palabra.classList.add('roto'); vibrar(350);
+    luego(0.9, () => canvas.classList.remove('sismo'));
+    musicaA(MUSICA_ALTA*0.5, 3, 1.5); musicaA(MUSICA_ALTA, T_FIN + 2, 1.5);
     inicio = performance.now(); giro = 0; vel = 0;
+    sonar('estallido'); sonar('florecer', T_FIN);
     luego(1.4, () => $('bloom').classList.add('fuera'));
     luego(T_FIN + 0.2, () => $('final').classList.add('ver'));
   });
@@ -530,9 +719,11 @@ function avanzar() {
   }
 }
 function comenzar() {
+  encender(); musicaA(MUSICA_ALTA);
+  canvas.classList.remove('sismo');
   temporizadores.forEach(clearTimeout); temporizadores = [];
   inicio = null;
-  palabra.classList.remove('roto','tiembla');
+  palabra.classList.remove('roto','tiembla','fuerte');
   $('bloom').classList.add('fuera');
   $('final').classList.remove('ver');
   $('inicio').classList.add('fuera');
