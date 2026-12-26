@@ -31,7 +31,7 @@
 </div>
 
 <style>
-  #carta{touch-action:manipulation;overflow-y:auto;padding:28px 26px;cursor:pointer}
+  #carta{touch-action:manipulation;overflow-y:auto;padding:58px 26px 24px;cursor:pointer}
   #hoja{margin:auto 0;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:30px}
   #texto{font-size:clamp(16px,4.7vw,21px);line-height:1.75;text-align:center;text-wrap:pretty;text-shadow:-1px 0 rgba(255,0,90,.45),1px 0 rgba(0,220,255,.45),0 0 10px rgba(120,230,255,.6);transition:opacity .4s;animation:parpadeo 5s linear infinite}
   #texto .w{display:inline-block}
@@ -75,6 +75,7 @@
   #final{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 24px max(16px,env(safe-area-inset-bottom));text-align:center;opacity:0;visibility:hidden;transition:opacity 2s,visibility 2s}
   #final.ver{opacity:1;visibility:visible}
   #final p{max-width:480px;font-size:clamp(14px,4vw,18px);line-height:1.6;text-wrap:balance;text-shadow:0 0 10px rgba(120,230,255,.8)}
+  #final .firma{color:#ff9aab;font-style:italic;margin-top:-6px}
   #repetir{background:transparent;color:#ff9aab;border:1px solid rgba(255,70,105,.6);border-radius:999px;padding:8px 18px;font-size:10px;letter-spacing:.2em;text-transform:uppercase}
   #aviso{position:fixed;left:20px;right:20px;top:45%;text-align:center;display:none}
   @media (min-width:700px) and (min-height:600px){
@@ -87,7 +88,7 @@
     #repetir{font-size:12px;padding:11px 24px}
   }
   @media (orientation:landscape) and (max-height:520px){
-    #carta{padding:12px 24px}
+    #carta{padding:10px 58px}
     #hoja{max-width:640px;gap:12px}
     #texto{font-size:clamp(14px,4.3vh,18px);line-height:1.55}
     #seguir{padding:8px 18px}
@@ -96,7 +97,8 @@
   }
 </style>
 <div id="final">
-  <p>Porque siempre voy a desear verte florecer, incluso en aquellos días en los que no pueda estar cerca para verlo. ❤️</p>
+  <p>De todas las flores que florecen en el mundo, siempre habrá una que me recuerde a ti.</p>
+  <p class="firma">Con cariño, siempre. ❤️</p>
   <button id="repetir" type="button">Leer otra vez</button>
 </div>
 <style>
@@ -637,11 +639,12 @@ canvas.addEventListener('pointerup', () => arrastre = null);
 canvas.addEventListener('pointercancel', () => arrastre = null);
 
 const PARRAFOS = [
-  'A veces me pongo a pensar en cómo pasa el tiempo y en cómo, sin darnos cuenta, las cosas van cambiando. Ya no hablamos como antes, las conversaciones se hacen menos frecuentes y la distancia parece ocupar espacios que alguna vez estuvieron llenos de pequeños momentos compartidos.',
-  'Pero quiero que sepas que eso no cambia lo especial que eres para mí, ni el cariño que te tengo. Guardo con mucho aprecio aquellos años en los que compartimos tantas cosas: las risas, las conversaciones y todos esos momentos que hicieron nuestra historia tan bonita.',
-  'No sé cómo han sido todos tus días últimamente, pero de corazón espero que estés bien, que te estés cuidando mucho, que estés sonriendo y que la vida te esté tratando bonito. Aunque a veces no sepa de ti, siempre deseo que tengas motivos para ser feliz y que nunca olvides lo mucho que vales.',
-  'Quizás no siempre encontremos las palabras o el momento para estar tan presentes como antes, pero me gusta pensar que lo bonito que hemos construido sigue teniendo su lugar. No todo tiene que ser igual que antes para seguir siendo especial.',
-  'Y así como una flor necesita tiempo, luz y cuidado para seguir creciendo, espero que nunca te falten esas pequeñas cosas que te hacen florecer. Que sigas creciendo, cumpliendo tus sueños y encontrando belleza incluso en los días difíciles.'
+  'No quería dejar pasar estos días sin desearte, de todo corazón, un próximo año lleno de cosas bonitas. Que la vida te regale momentos que te hagan feliz, sueños que se hagan realidad y nuevas razones para seguir creyendo en todo lo que eres capaz de lograr. Deseo que nunca te falten las fuerzas para levantarte ante las dificultades, ni la ilusión para perseguir aquello que tanto anhela tu corazón. Que, incluso en los días difíciles, encuentres motivos para sonreír y recuerdes que siempre vale la pena seguir adelante.',
+  'A veces me pregunto cómo estarás, cómo te estará tratando la vida, qué nuevos sueños habrán llegado a tu corazón y cuántas cosas bonitas estarás viviendo. Me gusta pensar que estás encontrando tu camino, creciendo y acercándote a todo aquello que alguna vez quisiste. Y, sinceramente, me hace feliz saber que, dentro de lo que cabe, estás bien.',
+  'No sé si todavía recuerdas nuestras conversaciones, los pequeños detalles, los planes que hacíamos y todas aquellas promesas que alguna vez nos hicimos con tanta ilusión. Yo todavía las guardo con mucho cariño. Recuerdo lo bonito que era imaginar tantas cosas a tu lado y la ilusión con la que alguna vez pensamos en un futuro juntos. Para mí, todo aquello siempre tendrá un lugar muy especial.',
+  'Te amé con el alma, de una manera sincera, con todas las ganas de que aquello que soñábamos pudiera hacerse realidad. Y nunca voy a arrepentirme de haberte querido tanto. Hay sentimientos y recuerdos que el tiempo no borra; simplemente permanecen en algún rincón del corazón.',
+  'Recuerdo cuánto me gustaba sorprenderte con pequeños detalles, regalarte flores y encontrar cualquier excusa para sacarte una sonrisa. Eran pequeñas maneras de demostrarte lo especial que eras para mí. Hoy la distancia hace que ya no pueda hacerlo como antes, pero quise encontrar una manera de tener nuevamente ese detalle contigo.',
+  'Espero que este año te permita descubrir nuevas razones para ser feliz, que nunca pierdas tu esencia y que sigas persiguiendo todo aquello que te haga sentir viva. Que la vida te sorprenda bonito y te permita alcanzar incluso esos sueños que todavía guardas en silencio.'
 ];
 const texto = $('texto'), seguir = $('seguir'), puntos = $('puntos'), palabra = $('palabra');
 PARRAFOS.forEach(() => puntos.appendChild(document.createElement('i')));
@@ -668,6 +671,13 @@ function terminar() {
   letras.forEach(l => l.classList.add('on'));
   seguir.classList.add('ver');
 }
+function ajustar() {
+  const carta = $('carta');
+  texto.style.fontSize = '';
+  let t = parseFloat(getComputedStyle(texto).fontSize);
+  while (carta.scrollHeight > carta.clientHeight && t > 13) texto.style.fontSize = (t -= 0.5) + 'px';
+}
+addEventListener('resize', ajustar);
 function escribir(n) {
   parrafo = n; texto.textContent = ''; letras = []; escritas = 0;
   texto.setAttribute('aria-label', PARRAFOS[n]);
@@ -678,12 +688,13 @@ function escribir(n) {
     texto.appendChild(caja);
   });
   [...puntos.children].forEach((p,i) => p.classList.toggle('on', i <= n));
-  seguir.textContent = n === PARRAFOS.length-1 ? 'una última cosa ›' : 'continuar ›';
+  seguir.textContent = n === PARRAFOS.length-1 ? 'tengo un detalle para ti ›' : 'continuar ›';
   seguir.classList.remove('ver');
   texto.style.opacity = 1;
+  ajustar();
   $('carta').scrollTop = 0;
   clearInterval(reloj);
-  reloj = setInterval(() => { letras[escritas++].classList.add('on'); if (escritas >= letras.length) terminar(); }, 34);
+  reloj = setInterval(() => { letras[escritas++].classList.add('on'); if (escritas >= letras.length) terminar(); }, 28);
 }
 function estallar() {
   [...palabra.children].slice(0,5).forEach((sp,i) => {
