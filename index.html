@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloom</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400&family=Orbitron:wght@500;800&family=Share+Tech+Mono&display=swap">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#050207;color:#dbf9ff;font-family:'Exo 2',system-ui,sans-serif}
+  canvas{position:fixed;top:0;left:0;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  button{touch-action:manipulation;font-family:'Orbitron','Share Tech Mono',monospace;cursor:pointer}
+  button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+  .capa{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;transition:opacity .7s,visibility .7s}
+  .capa.fuera{opacity:0;visibility:hidden}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Rosa roja con tallo verde formada por las letras de BLOOM"></canvas>
+
+<style>
+  #inicio{justify-content:center;gap:26px;padding:24px;text-align:center}
+  #inicio p{font-size:14px;letter-spacing:.14em;text-shadow:0 0 12px rgba(120,230,255,.9)}
+  #abrir{background:rgba(255,30,70,.08);color:#ffd9e0;border:1px solid #ff3355;border-radius:999px;padding:20px 30px;font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;box-shadow:0 0 18px rgba(255,40,80,.55),inset 0 0 18px rgba(255,40,80,.3);animation:latido 1.8s ease-in-out infinite}
+  @keyframes latido{0%,100%{transform:scale(1)}14%{transform:scale(1.06)}28%{transform:scale(1)}42%{transform:scale(1.04)}}
+</style>
+<div id="inicio" class="capa">
+  <p>para alguien muy especial</p>
+  <button id="abrir" type="button">Tengo algo para ti ♥</button>
+</div>
+
+<style>
+  #carta{touch-action:manipulation;overflow-y:auto;padding:28px 26px;cursor:pointer}
+  #hoja{margin:auto 0;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:30px}
+  #texto{font-size:clamp(16px,4.7vw,21px);line-height:1.75;text-align:center;text-wrap:pretty;text-shadow:-1px 0 rgba(255,0,90,.45),1px 0 rgba(0,220,255,.45),0 0 10px rgba(120,230,255,.6);transition:opacity .4s;animation:parpadeo 5s linear infinite}
+  #texto .w{display:inline-block}
+  #texto .l{opacity:0;transition:opacity .3s}
+  #texto .l.on{opacity:1}
+  @keyframes parpadeo{0%,92%,96%,100%{filter:none}93%{filter:brightness(1.5)}94%{filter:brightness(.7)}}
+  #seguir{background:transparent;color:#ff9aab;border:1px solid rgba(255,70,105,.6);border-radius:999px;padding:11px 22px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:0;transition:opacity .5s}
+  #seguir.ver{opacity:1}
+  #puntos{display:flex;gap:9px}
+  #puntos i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2);transition:background .4s,box-shadow .4s}
+  #puntos i.on{background:#ff4d6d;box-shadow:0 0 8px #ff1f4b}
+</style>
+<div id="carta" class="capa fuera">
+  <div id="hoja">
+    <p id="texto" aria-live="polite"></p>
+    <button id="seguir" type="button">continuar ›</button>
+    <div id="puntos" aria-hidden="true"></div>
+  </div>
+</div>
+
+<style>
+  #bloom{justify-content:center;pointer-events:none}
+  #palabra{display:flex;font-family:'Orbitron',monospace;font-weight:800;font-size:clamp(46px,14vw,96px);letter-spacing:0;gap:.06em;color:#ff5470;text-shadow:0 0 10px #ff1f4b,0 0 34px #ff1f4b,-2px 0 rgba(0,220,255,.55)}
+  #palabra span{position:relative;display:inline-block}
+  #palabra b{visibility:hidden;font-weight:inherit}
+  #palabra i{position:absolute;left:0;top:0;font-style:normal;transition:transform 1.3s cubic-bezier(.15,.7,.3,1),opacity 1.3s ease-in}
+  #palabra i:nth-of-type(1){clip-path:polygon(-30% -30%,130% -30%,130% 36%,-30% 58%)}
+  #palabra i:nth-of-type(2){clip-path:polygon(-30% 58%,62% 43%,40% 130%,-30% 130%)}
+  #palabra i:nth-of-type(3){clip-path:polygon(62% 43%,130% 36%,130% 130%,40% 130%)}
+  #palabra.tiembla span{animation:temblor .12s linear infinite}
+  #palabra.roto i{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--g)) scale(.6)}
+  @keyframes temblor{0%,100%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
+</style>
+<div id="bloom" class="capa fuera"><div id="palabra" role="img" aria-label="BLOOM."></div></div>
+
+<style>
+  #final{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 24px max(16px,env(safe-area-inset-bottom));text-align:center;opacity:0;visibility:hidden;transition:opacity 2s,visibility 2s}
+  #final.ver{opacity:1;visibility:visible}
+  #final p{max-width:480px;font-size:clamp(14px,4vw,18px);line-height:1.6;text-wrap:balance;text-shadow:0 0 10px rgba(120,230,255,.8)}
+  #repetir{background:transparent;color:#ff9aab;border:1px solid rgba(255,70,105,.6);border-radius:999px;padding:8px 18px;font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+  #aviso{position:fixed;left:20px;right:20px;top:45%;text-align:center;display:none}
+  @media (min-width:700px) and (min-height:600px){
+    #hoja{max-width:720px;gap:38px}
+    #texto{font-size:clamp(22px,2.9vmin,30px)}
+    #seguir{font-size:13px;padding:14px 28px}
+    #inicio p{font-size:19px}
+    #abrir{font-size:17px;padding:24px 40px}
+    #final p{max-width:660px;font-size:clamp(20px,2.4vmin,26px)}
+    #repetir{font-size:12px;padding:11px 24px}
+  }
+  @media (orientation:landscape) and (max-height:520px){
+    #carta{padding:12px 24px}
+    #hoja{max-width:640px;gap:12px}
+    #texto{font-size:clamp(14px,4.3vh,18px);line-height:1.55}
+    #seguir{padding:8px 18px}
+    #inicio{gap:18px}
+    #final{left:auto;top:0;width:42%;justify-content:center;padding:16px 22px}
+  }
+</style>
+<div id="final">
+  <p>Porque siempre voy a desear verte florecer, incluso en aquellos días en los que no pueda estar cerca para verlo. ❤️</p>
+  <button id="repetir" type="button">Leer otra vez</button>
+</div>
+<p id="aviso">Este navegador no puede dibujar la animación. Ábrelo en Chrome o Safari actualizado.</p>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('c');
+const gl = canvas.getContext('webgl', {antialias:false, alpha:false});
+if (!gl) { $('aviso').style.display = 'block'; $('inicio').style.display = 'none'; return; }
+
+/* ---------- geometría de la rosa ---------- */
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const lerp = (a,b,t) => a + (b-a)*t;
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+const smooth = t => { t = clamp(t,0,1); return t*t*(3-2*t); };
+const add = (a,b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const mul = (a,s) => [a[0]*s, a[1]*s, a[2]*s];
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+const LUZ = norm([-0.45, 0.8, 0.55]);
+
+const pts = [];
+function punto(p, col, size, drift = 0) {
+  pts.push({p, col, size, drift, letter: pts.length % 5});
+}
+const luz = (fu, fv, a, b) => {
+  const e = 0.012;
+  const n = norm(cross(sub(fu(a+e,b), fu(a-e,b)), sub(fv(a,b+e), fv(a,b-e))));
+  return Math.abs(n[0]*LUZ[0] + n[1]*LUZ[1] + n[2]*LUZ[2]);
+};
+
+/* pétalos: de dentro (cerrados) hacia fuera (abiertos) */
+const N = 30, PASO = 0.047;
+for (let i = 0; i < N; i++) {
+  const k = i / (N-1);
+  const th0 = i * 2.39996;
+  const L = lerp(0.86, 1.25, k);
+  const ancho = lerp(2.1, 0.92, Math.pow(k,0.7));
+  const p0 = lerp(0.85, 1.55, k), p1 = lerp(0.0, 0.6, Math.pow(k,1.3)), p2 = lerp(-0.5, 1.85, Math.pow(k,2.2));
+  const r0 = lerp(0.015, 0.13, k), y0 = lerp(0.1, -0.08, k);
+  const M = 40, R = [r0], Y = [y0];
+  for (let j = 1; j <= M; j++) {
+    const u = (j-0.5)/M;
+    const phi = u < 0.5 ? lerp(p0, p1, smooth(u*2)) : lerp(p1, p2, Math.pow(clamp((u-0.5)*2,0,1), 2.2));
+    R.push(R[j-1] + Math.sin(phi)*L/M);
+    Y.push(Y[j-1] + Math.cos(phi)*L/M);
+  }
+  const tabla = (T,u) => { const x = clamp(u,0,1)*M, j = Math.min(M-1, Math.floor(x)); return lerp(T[j], T[j+1], x-j); };
+  const medio = u => ancho * (0.3 + 0.7*Math.sin(Math.min(u/0.72,1)*Math.PI/2));
+  const borde = v => 1 - 0.27*Math.pow(Math.abs(v),2.6) - 0.045*Math.exp(-v*v/0.012);
+  const S = (s,v) => {
+    const u = s * borde(v);
+    const th = th0 + v*medio(u);
+    const r = tabla(R,u) * (1 + lerp(0.2,0.05,k)*v*u) * (1 + 0.035*Math.sin(v*6+i)*u*u);
+    const y = tabla(Y,u) + 0.035*Math.sin(v*8+i*2)*u*u*u;
+    return [r*Math.sin(th), 0.72 + y, r*Math.cos(th)];
+  };
+  const tono = 0.85 + rnd()*0.25;
+  const filas = Math.ceil(L/PASO);
+  for (let a = 1; a <= filas; a++) {
+    const s = a/filas, u = s*0.9;
+    const cols = Math.max(4, Math.ceil(2*medio(u)*Math.max(0.05, tabla(R,u))/PASO));
+    for (let b = 0; b <= cols; b++) {
+      const v = clamp((b + (rnd()-0.5)*0.5)/cols*2 - 1, -1, 1);
+      const d = luz(S, S, s, v);
+      const sombra = (0.1 + 0.9*Math.pow(d,1.6)) * (0.2 + 0.8*Math.pow(s,1.8)) * tono * (0.65 + rnd()*0.7);
+      const rim = a === filas || b === 0 || b === cols;
+      const col = rim ? [1.0, 0.24 + 0.1*k, 0.3 + 0.08*k] : [Math.min(1, 0.12 + 0.86*sombra), 0.004 + 0.03*sombra, 0.018 + 0.07*sombra];
+      punto(S(s,v), col, rim ? 0.046 : 0.058);
+    }
+  }
+}
+
+/* verdes */
+const verde = (s) => [0.01 + 0.2*s*s, 0.16 + 0.78*s, 0.07 + 0.34*s];
+const bez = (a,b,c,t) => add(add(mul(a,(1-t)*(1-t)), mul(b,2*t*(1-t))), mul(c,t*t));
+function tubo(a,b,c,rad,n,lados,brillo=1) {
+  for (let i = 0; i <= n; i++) {
+    const t = i/n, p = bez(a,b,c,t);
+    const d = norm(sub(bez(a,b,c,Math.min(1,t+0.01)), bez(a,b,c,Math.max(0,t-0.01))));
+    const e1 = norm(cross(d, [0.3,0,1])), e2 = cross(d,e1);
+    for (let j = 0; j < lados; j++) {
+      const q = j/lados*Math.PI*2 + i*0.31;
+      const nrm = add(mul(e1,Math.cos(q)), mul(e2,Math.sin(q)));
+      const s = 0.2 + 0.7*Math.max(0, nrm[0]*LUZ[0]+nrm[1]*LUZ[1]+nrm[2]*LUZ[2]);
+      punto(add(p, mul(nrm,rad)), verde(s*brillo), 0.047);
+    }
+  }
+}
+const tallo = [[0.02,-2.55,0], [0.22,-1.0,0.04], [0,0.72,0]];
+tubo(...tallo, 0.058, 105, 9);
+
+/* espinas */
+for (const [t,q] of [[0.2,1.6],[0.37,-1.7],[0.55,1.2],[0.73,-1.3]]) {
+  const p = bez(...tallo,t);
+  for (let i = 0; i < 14; i++) {
+    const f = i/13;
+    punto(add(p, [Math.sin(q)*(0.06+f*0.12), f*0.07 + (rnd()-0.5)*0.04*(1-f), Math.cos(q)*(0.06+f*0.12)]), verde(0.5+0.4*f), 0.036);
+  }
+}
+
+/* hojas y sépalos */
+function hoja(base, dir, largo, ancho, caida, dientes) {
+  const d = norm(dir), lado = norm(cross(d,[0,1,0])), arriba = cross(lado,d);
+  const S = (s,v) => {
+    const w = ancho * Math.pow(Math.sin(Math.PI*Math.min(0.999, Math.pow(s,0.75))), 0.85) * (1 + (dientes ? 0.09*((s*11)%1 - 0.5) : 0));
+    let p = add(base, mul(d, s*largo));
+    p = add(p, mul(lado, v*w));
+    p = add(p, mul(arriba, Math.abs(v)*w*0.45));
+    p[1] += Math.sin(s*Math.PI*0.8)*0.16*largo - caida*s*s;
+    return p;
+  };
+  const filas = Math.ceil(largo/0.042);
+  for (let a = 0; a <= filas; a++) {
+    const s = a/filas;
+    const cols = Math.max(2, Math.ceil(2*ancho*Math.sin(Math.PI*Math.min(0.999,Math.pow(s,0.75)))/0.043));
+    for (let b = 0; b <= cols; b++) {
+      const v = (b/cols)*2 - 1;
+      const nervio = Math.abs(v) < 0.09 || Math.abs(((s*6 - Math.abs(v)*1.6) % 1 + 1) % 1) < 0.13;
+      const filo = b === 0 || b === cols;
+      const sh = (0.12 + 0.55*luz(S,S,clamp(s,0.03,0.97),v*0.95+0.02)) * (nervio ? 1.45 : 1) + (filo ? 0.3 : 0);
+      punto(S(s,v), verde(Math.min(1,sh)), 0.05);
+    }
+  }
+}
+function rama(t, x, y, z, largo, ancho) {
+  const a = bez(...tallo,t), b = add(a,[x*0.34, y*0.34+0.08, z*0.34]);
+  tubo(a, add(a,[x*0.15,0.1,z*0.15]), b, 0.022, 12, 5, 0.9);
+  hoja(b, [x,y,z], largo, ancho, 0.34, true);
+}
+rama(0.45, -1, 0.28, 0.3, 1.02, 0.34);
+rama(0.57,  1, 0.42, 0.05, 0.95, 0.31);
+rama(0.24,  0.8, 0.15, 0.6, 0.78, 0.26);
+for (let i = 0; i < 6; i++) {
+  const q = i/6*Math.PI*2 + 0.4;
+  hoja([Math.sin(q)*0.07, 0.68, Math.cos(q)*0.07], [Math.sin(q), 0.05, Math.cos(q)], 0.72, 0.11, 0.5, false);
+}
+tubo([0,0.52,0],[0,0.66,0],[0,0.78,0], 0.13, 6, 16);
+
+/* letras sueltas que flotan */
+for (let i = 0; i < 260; i++) {
+  const q = rnd()*Math.PI*2, r = 0.35 + rnd()*1.05;
+  punto([Math.sin(q)*r, 0.5 + rnd()*1.0, Math.cos(q)*r], [1.0, 0.16, 0.28], 0.036 + rnd()*0.02, 1);
+}
+
+/* ---------- orden de construcción: de abajo hacia arriba ---------- */
+const T_ARMA = 2.6, DUR = 7.0, VUELO = 1.8;
+const orden = pts.filter(p => !p.drift).sort((a,b) => a.p[1] - b.p[1]);
+orden.forEach((p,i) => p.t = T_ARMA + DUR*Math.pow(i/orden.length, 0.58) + rnd()*0.22);
+pts.forEach(p => { if (p.drift) p.t = T_ARMA + DUR + VUELO + rnd()*5; });
+const T_FIN = T_ARMA + DUR + VUELO;
+
+const NP = pts.length, STRIDE = 13, datos = new Float32Array(NP*STRIDE);
+pts.forEach((p,i) => datos.set([...p.p, ...p.col, p.t, p.letter, p.size, p.drift, rnd(), rnd(), rnd()], i*STRIDE));
+
+/* ---------- WebGL ---------- */
+function programa(vs, fs) {
+  const p = gl.createProgram();
+  for (const [tipo,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]) {
+    const s = gl.createShader(tipo);
+    gl.shaderSource(s,src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.bindAttribLocation(p, 0, 'aPos');
+  gl.linkProgram(p);
+  const u = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const nom = gl.getActiveUniform(p,i).name.replace('[0]',''); u[nom] = gl.getUniformLocation(p,nom); }
+  return {p, u};
+}
+
+const flor = programa(`
+attribute vec3 aPos, aCol, aRnd;
+attribute vec4 aInfo; // salida, letra, tamaño, flota
+uniform float uT, uAmb, uVuelo, uYaw, uPitch, uEscala, uDpr;
+uniform vec2 uRes, uCentro, uSrc[5];
+varying vec3 vCol; varying float vLetra;
+void main(){
+  vec3 p = aPos;
+  float flota = aInfo.w, edad = uT - aInfo.x, fade = 1.0;
+  if (flota > 0.5) {
+    float ciclo = fract(edad / 5.0);
+    p.y += ciclo * 0.9;
+    p.x += sin(ciclo*5.0 + aRnd.x*6.3) * 0.16;
+    fade = sin(ciclo * 3.14159) * 0.9;
+  }
+  float cy = cos(uYaw), sy = sin(uYaw);
+  p = vec3(p.x*cy + p.z*sy, p.y, -p.x*sy + p.z*cy);
+  p.y -= 0.6;
+  float cp = cos(uPitch), sp = sin(uPitch);
+  p = vec3(p.x, p.y*cp - p.z*sp, p.y*sp + p.z*cp);
+  float persp = 8.0 / (8.0 - p.z);
+  vec2 meta = uCentro + vec2(p.x, -p.y) * persp * uEscala;   // px CSS, y hacia abajo
+  float tam = aInfo.z * persp * uEscala;
+  float z = -p.z * 0.2;
+
+  bool suelta = flota > 0.5;
+  bool enNube = !suelta && aRnd.y < 0.085;
+  float estalla = 1.3 * pow(aRnd.z, 0.35);
+  float nace = suelta ? aInfo.x : (enNube ? estalla : aInfo.x - 0.35);
+  float q = suelta ? 1.0 : clamp(edad / uVuelo, 0.0, 1.0);
+  vec2 pos = meta; vec3 col = aCol;
+  if (q < 1.0) {
+    int l = int(aInfo.y + 0.5);
+    vec2 ini = l==0 ? uSrc[0] : l==1 ? uSrc[1] : l==2 ? uSrc[2] : l==3 ? uSrc[3] : uSrc[4];
+    ini += vec2(fract(aRnd.x*37.1)-0.5, fract(aRnd.y*53.7)-0.5) * vec2(34.0, 46.0);
+    float h1 = fract(aRnd.x*91.7 + aRnd.z*7.3), h2 = fract(aRnd.z*47.3 + aRnd.x*13.1);
+    float ang = h2*6.2832 + uT*0.24;
+    vec2 centro = uRes * vec2(0.5, 0.45);
+    vec2 nube = centro + vec2(cos(ang)*uRes.x*0.54, sin(ang)*uRes.y*0.43) * pow(h1, 0.62) * (0.8 + 0.45*fract(aRnd.y*117.3));
+    float b = clamp((uT - estalla) / 1.3, 0.0, 1.0);
+    b = 1.0 - pow(1.0 - b, 3.0);
+    vec2 p0 = mix(ini, nube, b);
+    vec2 c1 = mix(p0, centro, 0.3) + vec2(-sin(ang), cos(ang)) * 70.0;
+    vec2 c2 = meta + vec2((aRnd.z-0.5)*90.0, 60.0 + aRnd.y*110.0);
+    float e = q*q*(3.0 - 2.0*q), m = 1.0 - e;
+    pos = m*m*m*p0 + 3.0*m*m*e*c1 + 3.0*m*e*e*c2 + e*e*e*meta;
+    float suelto = mix(13.0, 5.5 + h1*5.0, b);
+    tam = mix(suelto, tam, smoothstep(0.0, 0.7, q));
+    if (!enNube) tam *= clamp((uT - nace) / 0.35, 0.0, 1.0);
+    vec3 enAire = mix(vec3(1.0, 0.4, 0.52), vec3(0.95, 0.16, 0.3) * (0.4 + h2*0.75), b);
+    col = mix(enAire, aCol, smoothstep(0.2, 0.95, q));
+    z = mix(-0.9 + h1*0.1, z, smoothstep(0.75, 1.0, q));
+  } else if (!suelta) {
+    float destello = max(0.0, 1.0 - (edad - uVuelo)*2.5);
+    col += destello * vec3(0.18);
+    col *= 1.0 + 0.16 * sin(uT*1.7 + aPos.y*5.0 + aRnd.x*6.3);
+  }
+  bool visible = uT >= 0.0 && uT >= nace;
+  if (uT < 0.0 && suelta) {   // letras tenues mientras se lee
+    float ciclo = fract(uAmb/16.0 + aRnd.x);
+    pos = vec2(fract(aRnd.y*91.7 + aRnd.z*3.1)*uRes.x + sin(uAmb*0.5 + aRnd.z*6.3)*14.0, uRes.y*(1.05 - ciclo*1.1));
+    col = aCol * 0.24; fade = sin(ciclo*3.14159); tam = 7.0 + aRnd.z*6.0; z = 0.0;
+    visible = true;
+  }
+  if (!visible) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); gl_PointSize = 0.0; }
+  else {
+    gl_Position = vec4(pos.x/uRes.x*2.0 - 1.0, 1.0 - pos.y/uRes.y*2.0, z, 1.0);
+    gl_PointSize = tam * uDpr * 1.12;
+  }
+  vCol = col * fade; vLetra = aInfo.y;
+}`, `
+precision mediump float;
+uniform sampler2D uAtlas;
+varying vec3 vCol; varying float vLetra;
+void main(){
+  float a = texture2D(uAtlas, vec2((floor(vLetra+0.5) + gl_PointCoord.x)/8.0, gl_PointCoord.y), -0.4).a;
+  if (a < 0.22) discard;
+  a = min(1.0, a*1.35);
+  gl_FragColor = vec4(vCol*a, a);
+}`);
+
+const VS_Q = `attribute vec2 aPos; varying vec2 v; void main(){ v = aPos*0.5+0.5; gl_Position = vec4(aPos,0.0,1.0); }`;
+const desenfoque = programa(VS_Q, `
+precision mediump float; uniform sampler2D uT; uniform vec2 uD; varying vec2 v;
+void main(){
+  vec3 c = texture2D(uT,v).rgb*0.227;
+  c += (texture2D(uT,v+uD*1.385).rgb + texture2D(uT,v-uD*1.385).rgb)*0.316;
+  c += (texture2D(uT,v+uD*3.23).rgb + texture2D(uT,v-uD*3.23).rgb)*0.070;
+  gl_FragColor = vec4(c,1.0);
+}`);
+const mezcla = programa(VS_Q, `
+precision mediump float; uniform sampler2D uT, uB; uniform float uLuz; uniform vec2 uC, uAsp; varying vec2 v;
+void main(){
+  vec3 c = texture2D(uT,v).rgb;
+  vec3 b = texture2D(uB,v).rgb;
+  float d = length((v-uC)*uAsp);
+  vec3 fondo = vec3(0.02,0.008,0.028) + vec3(0.09,0.004,0.035)*uLuz*exp(-d*d*9.0);
+  gl_FragColor = vec4(fondo + c + b*0.55, 1.0);
+}`);
+
+const atlas = document.createElement('canvas');
+atlas.width = 512; atlas.height = 64;
+const tex = gl.createTexture();
+function pintaAtlas() {
+  const g = atlas.getContext('2d');
+  g.clearRect(0,0,512,64);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 58px "Share Tech Mono", ui-monospace, monospace';
+  g.lineWidth = 4; g.strokeStyle = '#fff';
+  [...'BLOOM'].forEach((ch,i) => { g.strokeText(ch, i*64+32, 35); g.fillText(ch, i*64+32, 35); });
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+}
+pintaAtlas();
+if (document.fonts) document.fonts.ready.then(() => encuadre());
+if (document.fonts) document.fonts.load('58px "Share Tech Mono"').then(pintaAtlas).catch(()=>{});
+
+const bufP = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, bufP);
+gl.bufferData(gl.ARRAY_BUFFER, datos, gl.STATIC_DRAW);
+const bufQ = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, bufQ);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const attr = ['aPos','aCol','aInfo','aRnd'].map(n => gl.getAttribLocation(flor.p, n));
+
+function destino(w, h, prof) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+  const f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  let r = null;
+  if (prof) {
+    r = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, r);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r);
+  }
+  return {t, f, r, w, h};
+}
+
+canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+canvas.addEventListener('webglcontextrestored', () => location.reload());
+
+/* ---------- encuadre ---------- */
+let W, H, dpr, escala, centro, escena, b1, b2;
+const PITCH = 0.62;
+function encuadre() {
+  W = canvas.clientWidth; H = canvas.clientHeight;
+  dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(4e6/(W*H)));
+  const lado = matchMedia('(orientation:landscape) and (max-height:520px)').matches;
+  const zona = lado ? W*0.58 : W;
+  canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+  let x0=0, y0=1e9, y1=-1e9;
+  const c = Math.cos(PITCH), s = Math.sin(PITCH);
+  for (const p of pts) {
+    if (p.drift) continue;
+    const y = p.p[1]-0.6, ny = y*c - p.p[2]*s, nz = y*s + p.p[2]*c, k = 8/(8-nz);
+    x0 = Math.max(x0, Math.abs(p.p[0]*k)); y0 = Math.min(y0, -ny*k); y1 = Math.max(y1, -ny*k);
+  }
+  const arriba = lado ? 18 : Math.max(H*0.06, 36), abajo = lado ? H - 14 : H - $('final').offsetHeight - 22;
+  escala = Math.max(20, Math.min((abajo-arriba)/(y1-y0), zona*0.47/x0));
+  centro = [zona/2, (arriba+abajo)/2 - (y0+y1)/2*escala];
+  for (const d of [escena,b1,b2]) if (d) { gl.deleteTexture(d.t); gl.deleteFramebuffer(d.f); if (d.r) gl.deleteRenderbuffer(d.r); }
+  escena = destino(canvas.width, canvas.height, true);
+  const bw = Math.max(2, canvas.width>>2), bh = Math.max(2, canvas.height>>2);
+  b1 = destino(bw,bh); b2 = destino(bw,bh);
+}
+addEventListener('resize', encuadre);
+encuadre();
+
+/* ---------- interacción ---------- */
+let inicio = null, giro = 0, vel = 0, arrastre = null, temporizadores = [];
+canvas.addEventListener('pointerdown', e => { arrastre = e.clientX; vel = 0; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (arrastre === null) return;
+  vel = (e.clientX - arrastre)*0.009; giro += vel; arrastre = e.clientX;
+});
+canvas.addEventListener('pointerup', () => arrastre = null);
+canvas.addEventListener('pointercancel', () => arrastre = null);
+
+const PARRAFOS = [
+  'A veces me pongo a pensar en cómo pasa el tiempo y en cómo, sin darnos cuenta, las cosas van cambiando. Ya no hablamos como antes, las conversaciones se hacen menos frecuentes y la distancia parece ocupar espacios que alguna vez estuvieron llenos de pequeños momentos compartidos.',
+  'Pero quiero que sepas que eso no cambia lo especial que eres para mí, ni el cariño que te tengo. Guardo con mucho aprecio aquellos años en los que compartimos tantas cosas: las risas, las conversaciones y todos esos momentos que hicieron nuestra historia tan bonita.',
+  'No sé cómo han sido todos tus días últimamente, pero de corazón espero que estés bien, que te estés cuidando mucho, que estés sonriendo y que la vida te esté tratando bonito. Aunque a veces no sepa de ti, siempre deseo que tengas motivos para ser feliz y que nunca olvides lo mucho que vales.',
+  'Quizás no siempre encontremos las palabras o el momento para estar tan presentes como antes, pero me gusta pensar que lo bonito que hemos construido sigue teniendo su lugar. No todo tiene que ser igual que antes para seguir siendo especial.',
+  'Y así como una flor necesita tiempo, luz y cuidado para seguir creciendo, espero que nunca te falten esas pequeñas cosas que te hacen florecer. Que sigas creciendo, cumpliendo tus sueños y encontrando belleza incluso en los días difíciles.'
+];
+const texto = $('texto'), seguir = $('seguir'), puntos = $('puntos'), palabra = $('palabra');
+PARRAFOS.forEach(() => puntos.appendChild(document.createElement('i')));
+[...'BLOOM.'].forEach((ch,i) => {
+  const sp = document.createElement('span'), base = document.createElement('b');
+  base.textContent = ch; sp.appendChild(base);
+  [[-1,-1.4],[-1.5,1.1],[1.4,1.2]].forEach(([dx,dy],k) => {
+    const t = document.createElement('i');
+    t.textContent = ch; t.setAttribute('aria-hidden','true');
+    t.style.setProperty('--x', ((dx + (i-2.5)*0.45) * (34 + rnd()*40)) + 'px');
+    t.style.setProperty('--y', (dy * (40 + rnd()*60)) + 'px');
+    t.style.setProperty('--g', ((rnd()-0.5)*220) + 'deg');
+    sp.appendChild(t);
+  });
+  palabra.appendChild(sp);
+});
+
+const src = new Float32Array(10);
+let parrafo = 0, letras = [], escritas = 0, reloj = null, ultimoToque = 0;
+const luego = (s,f) => temporizadores.push(setTimeout(f, s*1000));
+
+function terminar() {
+  clearInterval(reloj); reloj = null;
+  letras.forEach(l => l.classList.add('on'));
+  seguir.classList.add('ver');
+}
+function escribir(n) {
+  parrafo = n; texto.textContent = ''; letras = []; escritas = 0;
+  texto.setAttribute('aria-label', PARRAFOS[n]);
+  PARRAFOS[n].split(' ').forEach((w,i) => {
+    if (i) texto.appendChild(document.createTextNode(' '));
+    const caja = document.createElement('span'); caja.className = 'w'; caja.setAttribute('aria-hidden','true');
+    [...w].forEach(ch => { const l = document.createElement('span'); l.className = 'l'; l.textContent = ch; caja.appendChild(l); letras.push(l); });
+    texto.appendChild(caja);
+  });
+  [...puntos.children].forEach((p,i) => p.classList.toggle('on', i <= n));
+  seguir.textContent = n === PARRAFOS.length-1 ? 'una última cosa ›' : 'continuar ›';
+  seguir.classList.remove('ver');
+  texto.style.opacity = 1;
+  $('carta').scrollTop = 0;
+  clearInterval(reloj);
+  reloj = setInterval(() => { letras[escritas++].classList.add('on'); if (escritas >= letras.length) terminar(); }, 34);
+}
+function estallar() {
+  [...palabra.children].slice(0,5).forEach((sp,i) => {
+    const c = sp.getBoundingClientRect(); src[i*2] = c.left + c.width/2; src[i*2+1] = c.top + c.height/2;
+  });
+  palabra.classList.add('tiembla');
+  luego(0.9, () => {
+    palabra.classList.remove('tiembla'); palabra.classList.add('roto');
+    inicio = performance.now(); giro = 0; vel = 0;
+    luego(1.4, () => $('bloom').classList.add('fuera'));
+    luego(T_FIN + 0.2, () => $('final').classList.add('ver'));
+  });
+}
+function avanzar() {
+  const ahora = performance.now();
+  if (ahora - ultimoToque < 450) return;
+  ultimoToque = ahora;
+  if (reloj !== null) { terminar(); return; }
+  if (parrafo < PARRAFOS.length-1) {
+    texto.style.opacity = 0; seguir.classList.remove('ver');
+    luego(0.4, () => escribir(parrafo+1));
+  } else {
+    $('carta').classList.add('fuera');
+    luego(0.6, () => $('bloom').classList.remove('fuera'));
+    luego(2.8, estallar);
+  }
+}
+function comenzar() {
+  temporizadores.forEach(clearTimeout); temporizadores = [];
+  inicio = null;
+  palabra.classList.remove('roto','tiembla');
+  $('bloom').classList.add('fuera');
+  $('final').classList.remove('ver');
+  $('inicio').classList.add('fuera');
+  $('carta').classList.remove('fuera');
+  texto.textContent = ''; seguir.classList.remove('ver');
+  ultimoToque = performance.now();
+  luego(0.5, () => escribir(0));
+}
+$('abrir').addEventListener('click', comenzar);
+$('repetir').addEventListener('click', comenzar);
+$('carta').addEventListener('click', () => { if (letras.length) avanzar(); });
+
+/* ---------- dibujo ---------- */
+function quad(prog, dest) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dest ? dest.f : null);
+  gl.viewport(0,0, dest ? dest.w : canvas.width, dest ? dest.h : canvas.height);
+  gl.useProgram(prog.p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufQ);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+}
+function cuadro(ahora) {
+  const t = inicio === null ? -1 : (ahora - inicio)/1000;
+  if (arrastre === null) { giro += vel; vel *= 0.93; }
+  const vaiven = Math.sin(Math.max(0,t)*0.42)*0.38;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, escena.f);
+  gl.viewport(0,0,escena.w,escena.h);
+  gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(flor.p);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufP);
+  [[3,0],[3,3],[4,6],[3,10]].forEach(([n,off],i) => {
+    gl.enableVertexAttribArray(attr[i]);
+    gl.vertexAttribPointer(attr[i], n, gl.FLOAT, false, STRIDE*4, off*4);
+  });
+  const u = flor.u;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(u.uAtlas,0);
+  gl.uniform1f(u.uT, t); gl.uniform1f(u.uAmb, ahora/1000); gl.uniform1f(u.uVuelo, VUELO);
+  gl.uniform1f(u.uYaw, giro + vaiven); gl.uniform1f(u.uPitch, PITCH);
+  gl.uniform1f(u.uEscala, escala); gl.uniform1f(u.uDpr, dpr);
+  gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uCentro, centro[0], centro[1]);
+  gl.uniform2fv(u.uSrc, src);
+  gl.drawArrays(gl.POINTS, 0, NP);
+  attr.forEach(a => gl.disableVertexAttribArray(a));
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+
+  let origen = escena;
+  for (let paso = 0; paso < 2; paso++) {
+    quad(desenfoque, b1); gl.bindTexture(gl.TEXTURE_2D, origen.t);
+    gl.uniform2f(desenfoque.u.uD, (paso+1)/b1.w, 0); gl.drawArrays(gl.TRIANGLES,0,3);
+    quad(desenfoque, b2); gl.bindTexture(gl.TEXTURE_2D, b1.t);
+    gl.uniform2f(desenfoque.u.uD, 0, (paso+1)/b1.h); gl.drawArrays(gl.TRIANGLES,0,3);
+    origen = b2;
+  }
+  quad(mezcla, null);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b2.t);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, escena.t);
+  gl.uniform1i(mezcla.u.uT,0); gl.uniform1i(mezcla.u.uB,1);
+  gl.uniform1f(mezcla.u.uLuz, smooth((t - T_ARMA - 1)/6));
+  gl.uniform2f(mezcla.u.uC, centro[0]/W, 1 - (centro[1] - 0.45*escala)/H);
+  gl.uniform2f(mezcla.u.uAsp, W/H, 1);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
+})();
+</script>
+</body>
+</html>
