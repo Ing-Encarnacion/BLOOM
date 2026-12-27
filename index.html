@@ -59,7 +59,7 @@
   @keyframes escribe{from{clip-path:inset(-20% 100% -20% -5%)}to{clip-path:inset(-20% -5% -20% -5%)}}
   #frase.tiembla{animation:temblor .12s linear infinite}
   #frase.tiembla.fuerte{animation:temblor2 .09s linear infinite}
-  #frase.roto{animation:rompe 1.3s linear forwards}
+  #frase.roto{opacity:0;transition:opacity .25s}
   @keyframes rompe{from{clip-path:inset(-20% -5% -20% -5%)}to{clip-path:inset(-20% -5% -20% 105%)}}
   @media (prefers-reduced-motion:reduce){#frase.roto{visibility:hidden}}
   @keyframes temblor{0%,100%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
@@ -103,7 +103,7 @@
 </style>
 <div id="final">
   <div id="tarjeta">
-  <p>«Quizá la vida nos llevó por estaciones distintas, pero aún guardo, como una semilla, la esperanza de encontrarnos en una misma primavera».</p>
+  <p>«Quizás la vida nos haya llevado por distintas estaciones, pero aún guardo la esperanza de encontrarnos en una misma primavera»</p>
   <p id="firma">Con todo mi cariño <canvas id="jota" width="525" height="545" role="img" aria-label="J"></canvas></p>
   </div>
   <p id="pista">Desliza para girarla · pellizca para acercarla</p>
@@ -364,11 +364,13 @@ const flor = programa(`
 attribute vec3 aPos, aCol, aRnd;
 attribute vec2 aIni;
 attribute vec3 aTono;
+attribute vec4 aTrozo;
+uniform float uPaso;
 attribute vec4 aInfo; // salida, letra, tamaño, flota
 uniform float uT, uAmb, uVuelo, uYaw, uPitch, uEscala, uDpr;
 uniform vec2 uRes, uCentro, uFrase, uMov;
 uniform float uPiso;
-varying vec3 vCol; varying float vLetra, vSolido, vGiro;
+varying vec3 vCol; varying float vLetra, vSolido, vGiro, vPlano;
 void main(){
   vec3 p = aPos;
   float flota = aInfo.w, edad = uT - aInfo.x, fade = 1.0;
@@ -410,8 +412,8 @@ void main(){
 
   bool suelta = flota > 0.5;
   bool enNube = !suelta && aRnd.y < 0.036;
-  float rompe = 1.3 * clamp((aIni.x - uFrase.x) / uFrase.y, 0.0, 1.0);
-  float nace = suelta ? aInfo.x : rompe;
+  float rompe = aTrozo.z;
+  float nace = suelta ? aInfo.x : 0.0;
   float q = suelta ? 1.0 : clamp(edad / uVuelo, 0.0, 1.0);
   vec2 pos = meta; vec3 col = aCol; float trozo = 0.0;
   if (q < 1.0) {
@@ -420,9 +422,14 @@ void main(){
     float ang = h2*6.2832 + uT*0.24;
     vec2 centro = uRes * vec2(0.5, 0.45);
     vec2 nube = vec2(fract(h1*13.7 + h2*3.1)*uRes.x + sin(uT*0.8 + h2*6.3)*14.0, mix(uPiso + 8.0, uRes.y - 10.0, fract(aRnd.y*117.3)) + cos(uT*1.1 + h1*20.0)*9.0);
-    float b = clamp((uT - rompe) / 1.7, 0.0, 1.0);
+    float cae = clamp(uT - rompe, 0.0, 1.1), sem = fract(aTrozo.w), giro = (sem - 0.5)*4.5*cae;
+    vec2 rel = ini - aTrozo.xy;
+    vec2 rig = aTrozo.xy + vec2(rel.x*cos(giro) - rel.y*sin(giro), rel.x*sin(giro) + rel.y*cos(giro))
+      + vec2((sem - 0.5)*170.0 + (aTrozo.x - uRes.x*0.5)*0.3, -110.0*fract(sem*7.3))*cae + vec2(0.0, 390.0*cae*cae);
+    rig.y = min(rig.y, uRes.y - 8.0);
+    float b = clamp((uT - rompe - 0.35 - aRnd.x*0.35) / 1.5, 0.0, 1.0);
     b = 1.0 - pow(1.0 - b, 3.0);
-    vec2 p0 = mix(ini, nube, b) + vec2(sin(b*6.28 + h2*6.28), cos(b*5.0 + h1*6.28) - 1.0) * 30.0 * sin(b*3.14159);
+    vec2 p0 = mix(rig, nube, b) + vec2(sin(b*6.28 + h2*6.28), cos(b*5.0 + h1*6.28) - 1.0) * 30.0 * sin(b*3.14159);
     vec2 c1 = mix(p0, meta, 0.3) + vec2(sin(ang)*45.0, 0.0);
     vec2 c2 = meta + vec2((aRnd.z-0.5)*90.0, 35.0 + aRnd.y*60.0);
     float e = q*q*(3.0 - 2.0*q), m = 1.0 - e;
@@ -431,10 +438,13 @@ void main(){
     tam = mix(suelto, tam, smoothstep(0.0, 0.7, q));
     tam *= 1.0 - 0.45*sin(q*3.14159);
     if (q > 0.0 && !enNube && fract(aRnd.x*37.1) > 0.18) tam *= smoothstep(0.55, 0.9, q);
-    if (!enNube) tam *= max(1.0 - clamp((uT - rompe) / 0.55, 0.0, 1.0), clamp((edad + 0.35) / 0.35, 0.0, 1.0));
-    trozo = q > 0.0 ? 0.0 : max(0.0, 1.0 - b*3.0);
+    if (!enNube) tam *= max(1.0 - smoothstep(0.8, 1.6, uT - rompe), clamp((edad + 0.35) / 0.35, 0.0, 1.0));
+    trozo = q > 0.0 ? 0.0 : 1.0 - smoothstep(0.6, 1.1, uT - rompe - aRnd.x*0.3);
+    if (q <= 0.0) tam = mix(uPaso*1.4, tam, smoothstep(0.55, 1.2, uT - rompe));
     vec3 enAire = mix(aTono, vec3(0.95, 0.16, 0.3) * (0.4 + fract(h2*7.0)*0.75), b);
     col = mix(enAire, aCol, smoothstep(0.2, 0.95, q));
+    float chasquido = (uT - rompe)*8.0;
+    col += vec3(1.0,0.75,0.85)*(step(1.0, aTrozo.w)*smoothstep(rompe - 0.9, rompe - 0.2, uT)*(1.0 - smoothstep(rompe, rompe + 0.3, uT))*0.75 + 0.22*exp(-chasquido*chasquido))*step(q, 0.0);
     z = mix(-0.9 + h1*0.1, z, smoothstep(0.75, 1.0, q));
   } else if (!suelta) {
     float destello = max(0.0, 1.0 - (edad - uVuelo)*2.5);
@@ -455,6 +465,7 @@ void main(){
     gl_PointSize = tam * uDpr * 1.12;
   }
   vCol = col * fade; vLetra = aInfo.y;
+  vPlano = trozo;
   vGiro = flota > 3.5 ? sin(uT*2.2 + aRnd.x*6.3)*0.9 : 0.0;
   vSolido = flota > 2.5 && flota < 3.5 ? 0.95*fade : (suelta ? 0.0 : smoothstep(0.8, 1.0, q));
   vSolido = max(vSolido, trozo);
@@ -463,10 +474,11 @@ void main(){
 }`, `
 precision mediump float;
 uniform sampler2D uAtlas;
-varying vec3 vCol; varying float vLetra, vSolido, vGiro;
+varying vec3 vCol; varying float vLetra, vSolido, vGiro, vPlano;
 void main(){
   vec2 pc = clamp(mat2(cos(vGiro), sin(vGiro), -sin(vGiro), cos(vGiro))*(gl_PointCoord - 0.5) + 0.5, 0.02, 0.98);
   float a = texture2D(uAtlas, (vec2(mod(floor(vLetra+0.5),8.0), floor((floor(vLetra+0.5)+0.5)/8.0)) + pc)/8.0, -0.6).a;
+  if (vPlano > 0.5 && length(gl_PointCoord - 0.5) < 0.5) { gl_FragColor = vec4(vCol, 1.0); return; }
   if (length(gl_PointCoord - 0.5) < 0.48*vSolido) {
     gl_FragColor = vec4(mix(vCol*0.74, vCol*0.6 + vec3(0.5,0.38,0.42)*max(vCol.r, max(vCol.g, vCol.b)), smoothstep(0.2, 0.6, a)) * (1.08 - 0.5*length(gl_PointCoord - vec2(0.4,0.35)))*1.04, 1.0);
     return;
@@ -559,6 +571,9 @@ gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NP*2), gl.DYNAMIC_DRAW);
 const bufC = gl.createBuffer(), aTono = gl.getAttribLocation(flor.p, 'aTono');
 gl.bindBuffer(gl.ARRAY_BUFFER, bufC);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NP*3), gl.DYNAMIC_DRAW);
+const bufT = gl.createBuffer(), aTrozo = gl.getAttribLocation(flor.p, 'aTrozo');
+gl.bindBuffer(gl.ARRAY_BUFFER, bufT);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NP*4), gl.DYNAMIC_DRAW);
 const bufQ = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, bufQ);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
@@ -895,46 +910,60 @@ const PUNTO = a => { const n = Math.sin(a), v = 13*Math.cos(a)-5*Math.cos(2*a)-2
   return [(16*Math.sign(n)*Math.pow(Math.abs(n),2.2)+16)/32, (11.94-v)/28.94]; };
 function holograma(g, x0, y0, a, b, k) {
   const camino = (c,x,y) => { c.beginPath(); for (let i = 0; i <= 120; i++) { const [u,v] = PUNTO(i/120*6.2832); c.lineTo(x+u*a, y+v*b); } c.closePath(); };
-  const listo = document.createElement('canvas'); listo.width = a*k; listo.height = b*k;
+  const listo = document.createElement('canvas'); listo.width = Math.round(a*k); listo.height = Math.round(b*k);
   const l = listo.getContext('2d'); l.scale(k,k); camino(l,0,0); l.clip(); l.drawImage(FOTO,0,0,a,b);
-  l.globalCompositeOperation = 'destination-out'; l.fillStyle = 'rgba(0,0,0,.34)';
-  for (let y = 0; y < b; y += 3.5) l.fillRect(0,y,a,0.8);
-  for (let x = 0; x < a; x += 3.5) l.fillRect(x,0,0.7,b);
-  const paso = Math.max(3.6, a/92), mini = document.createElement('canvas');
+  const img = l.getImageData(0,0,listo.width,listo.height), q = img.data;
+  const A = [46,16,88], B = [222,86,152], C = [255,240,232];
+  for (let i = 0; i < q.length; i += 4) {
+    const L = (0.3*q[i] + 0.59*q[i+1] + 0.11*q[i+2])/255;
+    for (let j = 0; j < 3; j++) { const tinte = L < 0.5 ? lerp(A[j],B[j],L*2) : lerp(B[j],C[j],L*2-1);
+      q[i+j] = Math.max(A[j]*0.8, (lerp(q[i+j], tinte, 0.36) - 128)*1.08 + 130); }
+  }
+  l.putImageData(img,0,0);
+  const paso = Math.max(3.4, a/100), mini = document.createElement('canvas');
   mini.width = Math.ceil(a/paso); mini.height = Math.ceil(b/paso);
   const m = mini.getContext('2d'); m.drawImage(listo,0,0,mini.width,mini.height);
   const d = m.getImageData(0,0,mini.width,mini.height).data, trozos = [];
+  const placas = Array.from({length: 11}, () => { const ang = Math.random()*6.2832, [u,v] = PUNTO(ang);
+    return {x: x0 + (0.5+(u-0.5)*0.88)*a, y: y0 + (0.46+(v-0.46)*0.88)*b, ux: u-0.5, uy: v-0.46, f: Math.random()}; });
   for (let y = 0; y < mini.height; y++) for (let x = 0; x < mini.width; x++) {
     const i = (y*mini.width+x)*4; if (d[i+3] < 90) continue;
-    const ang = Math.random()*6.2832, lejos = 60 + Math.random()*220;
-    trozos.push({x: x0+x*paso, y: y0+y*paso, dx: Math.cos(ang)*lejos, dy: Math.sin(ang)*lejos + 90,
+    const ang = Math.random()*6.2832, lejos = 60 + Math.random()*220, px = x0+x*paso, py = y0+y*paso;
+    trozos.push({x: px, y: py, dx: Math.cos(ang)*lejos, dy: Math.sin(ang)*lejos + 90, s: Math.random(),
+      placa: placas.find(c => Math.hypot(px-c.x, py-c.y) < a*(0.05 + 0.04*c.f)),
       d: 0.5 + (1-y/mini.height)*1.3 + Math.random()*0.4, c: `rgb(${d[i]},${d[i+1]},${d[i+2]})`});
   }
-  return t => {
-    const mezcla = smooth((t-3.0)/0.8);
+  const dibuja = t => {
     g.globalCompositeOperation = 'source-over';
-    if (mezcla < 1) { g.globalAlpha = 1-mezcla;
-      for (const z of trozos) { const q = clamp((t-z.d)/1.3, 0, 1); if (!q) continue;
-        const r = Math.pow(1-q, 3), lado = paso*(0.45 + 0.6*q);
-        g.fillStyle = z.c; g.fillRect(z.x + z.dx*r, z.y + z.dy*r, lado, lado); } }
-    if (mezcla > 0) { g.globalAlpha = mezcla; g.drawImage(listo, x0, y0, a, b); }
-    // línea de luz del holograma
-    g.save(); camino(g,x0,y0); g.clip(); g.globalAlpha = mezcla;
-    const y = y0 + ((t*0.45) % 1.3 - 0.15)*b, h = g.createLinearGradient(0,y-24,0,y+24);
-    h.addColorStop(0,'rgba(160,230,255,0)'); h.addColorStop(0.5,'rgba(160,230,255,.22)'); h.addColorStop(1,'rgba(160,230,255,0)');
-    g.fillStyle = h; g.fillRect(x0,y-24,a,48); g.restore();
-    // marco que se dibuja solo, con partículas que lo recorren
+    const vivo = smooth((t-2.8)/0.8);
+    g.globalAlpha = 0.34*vivo; g.drawImage(listo, x0, y0, a, b);
+    for (const z of trozos) {
+      const n = clamp((t-z.d)/1.3, 0, 1); if (!n) continue;
+      const r = Math.pow(1-n, 3);
+      let x = z.x + z.dx*r + Math.sin(t*2.2 + z.y*0.07)*1.5*vivo, y = z.y + z.dy*r + Math.cos(t*1.8 + z.x*0.06)*1.2*vivo, al = 1;
+      if (z.placa && vivo) { const f = (t*0.27 + z.placa.f) % 1, alza = f < 0.65 ? Math.pow(Math.sin(f/0.65*3.1416), 2)*vivo : 0;
+        x += z.placa.ux*alza*75; y += z.placa.uy*alza*55 + alza*alza*18; }
+      if (z.s < 0.08 && vivo) { const f = (t*0.45 + z.s*97) % 1; x += z.dx*f*f*0.45*vivo; y -= f*70*vivo; al = 1-f*vivo; }
+      g.globalAlpha = al; g.fillStyle = z.c; g.fillRect(x, y, paso*0.86, paso*0.86);
+    }
+    g.save(); camino(g,x0,y0); g.clip(); g.globalAlpha = vivo;
+    const y = y0 + ((t*0.4) % 1.3 - 0.15)*b, h = g.createLinearGradient(0,y-28,0,y+28);
+    h.addColorStop(0,'rgba(160,230,255,0)'); h.addColorStop(0.5,'rgba(160,230,255,.26)'); h.addColorStop(1,'rgba(160,230,255,0)');
+    g.fillStyle = h; g.fillRect(x0,y-28,a,56); g.restore();
     const av = smooth((t-0.6)/1.8); if (!av) return;
     g.globalAlpha = 1; camino(g,x0,y0); g.setLineDash([(a+b)*1.8*av, 9999]);
-    g.strokeStyle = '#ffb8cc'; g.lineWidth = 3.5; g.shadowColor = '#ff2a58'; g.shadowBlur = 18*k; g.stroke();
+    g.strokeStyle = '#ffb8cc'; g.lineWidth = 3; g.shadowColor = '#ff2a58'; g.shadowBlur = 18*k; g.stroke();
     g.setLineDash([]); g.shadowBlur = 0;
-    for (let i = 0; i < 70*av; i++) {
-      const [u,v] = PUNTO(((i/70 + t*0.025) % 1)*6.2832), rad = 3 + 3*Math.abs(Math.sin(t*3+i*1.7));
+    for (let i = 0; i < 80*av; i++) {
+      const [u,v] = PUNTO(((i/80 + t*0.025) % 1)*6.2832);
       g.fillStyle = i%3 ? '#ffe3a8' : '#fff';
-      g.beginPath(); g.arc(x0+u*a + Math.sin(i*7+t*2)*5, y0+v*b + Math.cos(i*5+t*2)*5, rad/2, 0, 6.3); g.fill();
+      g.beginPath(); g.arc(x0+u*a + Math.sin(i*7+t*2)*6, y0+v*b + Math.cos(i*5+t*2)*6, 1.5 + 1.5*Math.abs(Math.sin(t*2+i*1.7)), 0, 6.3); g.fill();
     }
   };
+  dibuja.pon = c => { c.drawImage(listo, x0, y0, a, b); camino(c,x0,y0); c.strokeStyle = '#ffb8cc'; c.lineWidth = 4; c.stroke(); };
+  return dibuja;
 }
+let muestra = null, pasoG = 3;
 let cuadroF = 0;
 function pintaFrase() {
   cancelAnimationFrame(cuadroF);
@@ -962,6 +991,8 @@ function pintaFrase() {
   const pon = (img,x,y,t,a) => { g.globalAlpha = a; g.drawImage(img, x-t/2, y-t/2, t, t); };
   const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let t0 = null, foto = null;
+  muestra = () => { const c = lienzo(w, alto), cg = c.getContext('2d'); cg.fillStyle = '#ffd0dc'; frase_(cg); if (foto) foto.pon(cg); return c; };
+  muestra.corte = cy + px*0.65; muestra.cx = cx; muestra.lado = lado;
   const paso = ahora => {
     if (t0 === null) t0 = ahora;
     const t = quieto ? 9 : (ahora - t0)/1000, b = t - 2.35;
@@ -997,7 +1028,7 @@ function pintaFrase() {
       if (b < 1) { g.globalAlpha = 1-b; g.strokeStyle = '#ffb3c8'; g.lineWidth = 4*(1-b) + 0.5; g.beginPath(); g.ellipse(cx, cy, w*0.6*Math.sqrt(b), px*1.2*Math.sqrt(b), 0, 0, 7); g.stroke(); }
     }
     g.globalAlpha = 1;
-    if (t < 6.3) cuadroF = requestAnimationFrame(paso);
+    if (t < 30 && !quieto) cuadroF = requestAnimationFrame(paso);
   };
   cuadroF = requestAnimationFrame(paso);
 }
@@ -1005,18 +1036,36 @@ if (document.fonts) document.fonts.load('100px "Great Vibes"').catch(()=>{});
 
 /* cada letrita nace en un punto del trazo de la frase */
 function muestrear() {
-  const c = fr.getBoundingClientRect(), d = fr.getContext('2d').getImageData(0,0,fr.width,fr.height).data, ok = [];
-  for (let y = 0; y < fr.height; y += 2) for (let x = 0; x < fr.width; x += 2) if (d[(y*fr.width+x)*4+3] > 170) ok.push([x,y]);
-  const e = c.width/fr.width, ini = new Float32Array(NP*2);
-  const tono = new Float32Array(NP*3);
-  for (let i = 0; i < NP; i++) {
-    const [x,y] = ok[Math.floor(Math.random()*ok.length)] || [fr.width/2, fr.height/2];
-    ini[i*2] = c.left + x*e; ini[i*2+1] = c.top + y*e;
-    const n = (y*fr.width+x)*4; tono.set([d[n]/255, d[n+1]/255, d[n+2]/255], i*3);
+  const c = fr.getBoundingClientRect(), img = muestra(), an = img.width;
+  const d = img.getContext('2d').getImageData(0,0,an,img.height).data;
+  const vivos = pts.map((p,i) => i).filter(i => !pts[i].drift).sort((a,b) => pts[a].t - pts[b].t);
+  let llenos = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 150) llenos++;
+  const paso = pasoG = Math.max(1.4, Math.sqrt(llenos/vivos.length)), celdas = [];
+  for (let y = paso/2; y < img.height; y += paso) for (let x = paso/2; x < an; x += paso) {
+    const n = ((y|0)*an + (x|0))*4; if (d[n+3] > 150) celdas.push({x, y, n, foto: y > muestra.corte});
   }
-  gl.bindBuffer(gl.ARRAY_BUFFER, bufI); gl.bufferData(gl.ARRAY_BUFFER, ini, gl.DYNAMIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER, bufC); gl.bufferData(gl.ARRAY_BUFFER, tono, gl.DYNAMIC_DRAW);
-  frase = [c.left, c.width];
+  const impacto = {x: muestra.cx + (Math.random()-0.5)*muestra.lado*0.5, y: muestra.corte + muestra.lado*0.12};
+  const semillas = [false, true].map(esFoto => {
+    const zona = celdas.filter(q => q.foto === esFoto);
+    return Array.from({length: zona.length ? (esFoto ? 60 : 24) : 0}, () => {
+      const q = zona[Math.floor(Math.random()*zona.length)], lejos = Math.hypot(q.x-impacto.x, q.y-impacto.y)/muestra.lado;
+      return {x: q.x, y: q.y, s: Math.random()*0.999, t: esFoto ? 1.25 + 1.5*lejos + Math.random()*0.55 : 0.05 + Math.random()*0.85};
+    });
+  });
+  for (const q of celdas) {
+    let a = 1e9, b = 1e9;
+    for (const m of semillas[q.foto ? 1 : 0]) { const r = Math.hypot(q.x-m.x, q.y-m.y); if (r < a) { b = a; a = r; q.m = m; } else if (r < b) b = r; }
+    q.grieta = b - a < paso*1.3 ? 1 : 0; q.orden = q.m.t + Math.random()*0.1;
+  }
+  celdas.sort((a,b) => a.orden - b.orden);
+  const ini = new Float32Array(NP*2), tono = new Float32Array(NP*3), trozo = new Float32Array(NP*4);
+  vivos.forEach((i,k) => {
+    const q = celdas[Math.floor(k*celdas.length/vivos.length)]; if (!q) return;
+    ini.set([c.left + q.x, c.top + q.y], i*2);
+    tono.set([d[q.n]/255, d[q.n+1]/255, d[q.n+2]/255], i*3);
+    trozo.set([c.left + q.m.x, c.top + q.m.y, q.m.t, q.m.s + q.grieta], i*4);
+  });
+  for (const [buf,datosB] of [[bufI,ini],[bufC,tono],[bufT,trozo]]) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, datosB, gl.DYNAMIC_DRAW); }
 }
 if (document.fonts) document.fonts.load('100px "Great Vibes"').catch(()=>{});
 
@@ -1053,7 +1102,7 @@ function estallar() {
   vibrar([40,90,50,80,60,60]);
   luego(1.3, () => { fr.classList.add('fuerte'); canvas.classList.add('sismo'); vibrar([90,40,110,30,130,30,160,20,200]); });
   luego(2.6, () => {
-    fr.className = 'roto'; vibrar(350);
+    cancelAnimationFrame(cuadroF); fr.className = 'roto'; vibrar(350);
     luego(0.9, () => canvas.classList.remove('sismo'));
     musicaA(MUSICA_ALTA*0.5, 3, 1.5); musicaA(MUSICA_ALTA, T_FIN + 2, 1.5);
     inicio = performance.now(); giro = vel = inclina = velY = 0; zoom = 1;
@@ -1138,8 +1187,12 @@ function cuadro(ahora) {
   gl.bindBuffer(gl.ARRAY_BUFFER, bufC);
   gl.enableVertexAttribArray(aTono);
   gl.vertexAttribPointer(aTono, 3, gl.FLOAT, false, 0, 0);
+  gl.uniform1f(u.uPaso, pasoG);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufT);
+  gl.enableVertexAttribArray(aTrozo);
+  gl.vertexAttribPointer(aTrozo, 4, gl.FLOAT, false, 0, 0);
   gl.drawArrays(gl.POINTS, 0, NP);
-  [...attr, aIni, aTono].forEach(a => gl.disableVertexAttribArray(a));
+  [...attr, aIni, aTono, aTrozo].forEach(a => gl.disableVertexAttribArray(a));
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
 
   let origen = escena;
