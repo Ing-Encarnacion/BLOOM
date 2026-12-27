@@ -117,6 +117,28 @@
 <audio id="musica" loop preload="auto"><source src="music.mp3" type="audio/mpeg"><source src="Music.mp3" type="audio/mpeg"></audio>
 <p id="aviso">Este navegador no puede dibujar la animación. Ábrelo en Chrome o Safari actualizado.</p>
 
+<style>
+  #abrir{max-width:92vw;line-height:1.6}
+  @media (min-aspect-ratio:6/5){
+    #final{left:auto;top:0;width:42%;justify-content:safe center;overflow-y:auto;padding:16px 22px}
+  }
+  @media (max-aspect-ratio:6/5) and (max-height:720px){
+    #final{gap:4px}
+    #final #tarjeta p{font-size:clamp(14px,3.7vw,18px);line-height:1.35}
+    #jota{height:44px}
+    #final #pista{display:none}
+  }
+  @media (min-aspect-ratio:6/5) and (min-width:900px) and (min-height:600px){
+    #final #tarjeta p{font-size:clamp(20px,1.9vw,28px)}
+    #jota{height:90px}
+  }
+  @media (min-aspect-ratio:6/5) and (max-height:520px){
+    #final{gap:4px}
+    #final #tarjeta p{font-size:clamp(13px,3.8vh,17px);line-height:1.35}
+    #jota{height:40px}
+    #final #pista{display:none}
+  }
+</style>
 <script>
 (() => {
 'use strict';
@@ -345,6 +367,7 @@ attribute vec2 aIni;
 attribute vec4 aInfo; // salida, letra, tamaño, flota
 uniform float uT, uAmb, uVuelo, uYaw, uPitch, uEscala, uDpr;
 uniform vec2 uRes, uCentro, uFrase, uMov;
+uniform float uPiso;
 varying vec3 vCol; varying float vLetra, vSolido;
 void main(){
   vec3 p = aPos;
@@ -396,16 +419,18 @@ void main(){
     float h1 = fract(aRnd.x*91.7 + aRnd.z*7.3), h2 = fract(aRnd.z*47.3 + aRnd.x*13.1);
     float ang = h2*6.2832 + uT*0.24;
     vec2 centro = uRes * vec2(0.5, 0.45);
-    vec2 nube = uRes*vec2(0.5, 0.23) + vec2(cos(ang)*uRes.x*0.5, sin(ang)*uRes.y*0.2) * pow(h1, 0.62) * (0.8 + 0.45*fract(aRnd.y*117.3));
+    vec2 nube = vec2(fract(h1*13.7 + h2*3.1)*uRes.x + sin(uT*0.8 + h2*6.3)*14.0, mix(uPiso + 8.0, uRes.y - 10.0, fract(aRnd.y*117.3)) + cos(uT*1.1 + h1*20.0)*9.0);
     float b = clamp((uT - rompe) / 1.7, 0.0, 1.0);
     b = 1.0 - pow(1.0 - b, 3.0);
     vec2 p0 = mix(ini, nube, b) + vec2(sin(b*6.28 + h2*6.28), cos(b*5.0 + h1*6.28) - 1.0) * 30.0 * sin(b*3.14159);
-    vec2 c1 = mix(p0, centro, 0.3) + vec2(-sin(ang), cos(ang)) * 70.0;
-    vec2 c2 = meta + vec2((aRnd.z-0.5)*90.0, -50.0 - aRnd.y*100.0);
+    vec2 c1 = mix(p0, meta, 0.3) + vec2(sin(ang)*45.0, 0.0);
+    vec2 c2 = meta + vec2((aRnd.z-0.5)*90.0, 35.0 + aRnd.y*60.0);
     float e = q*q*(3.0 - 2.0*q), m = 1.0 - e;
     pos = m*m*m*p0 + 3.0*m*m*e*c1 + 3.0*m*e*e*c2 + e*e*e*meta;
     float suelto = enNube ? mix(5.0, fract(aRnd.x*61.3 + aRnd.z*29.7) > 0.82 ? 16.0 + h1*7.0 : 7.0 + h1*4.0, b) : 3.6 + h1*1.8;
     tam = mix(suelto, tam, smoothstep(0.0, 0.7, q));
+    tam *= 1.0 - 0.45*sin(q*3.14159);
+    if (q > 0.0 && !enNube && fract(aRnd.x*37.1) > 0.18) tam *= smoothstep(0.55, 0.9, q);
     if (!enNube) tam *= max(1.0 - clamp((uT - rompe) / 0.55, 0.0, 1.0), clamp((edad + 0.35) / 0.35, 0.0, 1.0));
     vec3 enAire = mix(vec3(1.0, 0.82, 0.86), vec3(0.95, 0.16, 0.3) * (0.4 + fract(h2*7.0)*0.75), b);
     col = mix(enAire, aCol, smoothstep(0.2, 0.95, q));
@@ -554,12 +579,12 @@ canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 /* ---------- encuadre ---------- */
-let W, H, dpr, escala, centro, escena, b1, b2;
+let W, H, dpr, escala, centro, escena, b1, b2, piso;
 const PITCH = 0.52, PIV = -0.55;
 function encuadre() {
   W = canvas.clientWidth; H = canvas.clientHeight;
   dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(4e6/(W*H)));
-  const lado = matchMedia('(orientation:landscape) and (max-height:520px)').matches;
+  const lado = matchMedia('(min-aspect-ratio:6/5)').matches;
   const zona = lado ? W*0.58 : W;
   canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
   let x0=0, y0=1e9, y1=-1e9;
@@ -572,6 +597,7 @@ function encuadre() {
   const arriba = lado ? 18 : Math.max(H*0.06, 36), abajo = lado ? H - 14 : H - $('final').offsetHeight - 22;
   escala = Math.max(20, Math.min((abajo-arriba)/(y1-y0), zona*0.47/x0));
   centro = [zona/2, (arriba+abajo)/2 - (y0+y1)/2*escala];
+  piso = Math.min(abajo, H*(lado ? 0.84 : 0.78));
   for (const d of [escena,b1,b2]) if (d) { gl.deleteTexture(d.t); gl.deleteFramebuffer(d.f); if (d.r) gl.deleteRenderbuffer(d.r); }
   escena = destino(canvas.width, canvas.height, true);
   const bw = Math.max(2, canvas.width>>2), bh = Math.max(2, canvas.height>>2);
@@ -864,7 +890,24 @@ function pintaFrase() {
   fr.width = w*k; fr.height = h*k; fr.style.width = w+'px'; fr.style.height = h+'px';
   g.scale(k,k); g.font = px + 'px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#ffdbe3'; g.shadowColor = '#ff2a58'; g.shadowBlur = 22*k;
-  g.fillText('Even from afar', w/2, h/2); g.fillText('Even from afar', w/2, h/2);
+  const T = 'Even from afar', x0 = (w - g.measureText(T).width)/2;
+  const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  g.textAlign = 'left';
+  let t0 = null;
+  const paso = ahora => {
+    if (t0 === null) t0 = ahora;
+    const t = quieto ? 9 : (ahora - t0)/1000;
+    g.clearRect(0,0,w,h);
+    [...T].forEach((ch,i) => {
+      const q = clamp((t - i*0.17)/0.55, 0, 1); if (!q) return;
+      const e = 1 - (1-q)**3, x = x0 + g.measureText(T.slice(0,i)).width, y = h/2 - (1-e)*px*0.4;
+      g.globalAlpha = e; g.shadowBlur = (22 + 30*(1-q))*k;
+      g.fillText(ch, x, y); g.fillText(ch, x, y);
+    });
+    g.globalAlpha = 1;
+    if (t < T.length*0.17 + 0.55) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
 }
 /* cada letrita nace en un punto del trazo de la frase */
 function muestrear() {
@@ -919,7 +962,7 @@ function estallar() {
     inicio = performance.now(); giro = vel = inclina = velY = 0; zoom = 1;
     sonar('estallido'); sonar('florecer', T_FIN);
     luego(1.4, () => $('bloom').classList.add('fuera'));
-    luego(T_FIN + 0.2, () => { $('final').classList.add('ver'); firmar(1.2); });
+    luego(T_FIN + 0.2, () => { $('final').classList.add('ver'); firmar(2.2); });
   });
 }
 function avanzar() {
@@ -932,8 +975,8 @@ function avanzar() {
     luego(0.4, () => escribir(parrafo+1));
   } else {
     $('carta').classList.add('fuera');
-    luego(0.6, () => { pintaFrase(); fr.className = 'escribe'; $('bloom').classList.remove('fuera'); });
-    luego(2.8, estallar);
+    luego(0.6, () => { pintaFrase(); fr.className = ''; $('bloom').classList.remove('fuera'); });
+    luego(4.4, estallar);
   }
 }
 function comenzar() {
@@ -991,7 +1034,7 @@ function cuadro(ahora) {
   gl.uniform1f(u.uYaw, giro + vaiven); gl.uniform1f(u.uPitch, PITCH + inclina);
   gl.uniform1f(u.uEscala, escala*zoom); gl.uniform1f(u.uDpr, dpr);
   gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uCentro, centro[0], centro[1]);
-  gl.uniform2f(u.uFrase, frase[0], frase[1]); gl.uniform2f(u.uMov, mx, my);
+  gl.uniform2f(u.uFrase, frase[0], frase[1]); gl.uniform2f(u.uMov, mx, my); gl.uniform1f(u.uPiso, piso);
   gl.bindBuffer(gl.ARRAY_BUFFER, bufI);
   gl.enableVertexAttribArray(aIni);
   gl.vertexAttribPointer(aIni, 2, gl.FLOAT, false, 0, 0);
