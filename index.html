@@ -160,8 +160,7 @@ const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]
 const norm = a => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
 const LUZ = norm([-0.45, 0.8, 0.55]);
 
-const AMOR=['amor','mi cielo','mi vida','cariño','corazón','tesoro','mi reina','princesa','bonita','hermosa','mi luz','mi sol','mi luna','estrella','dulzura','encanto','querida','preciosa','mi flor','mi niña','cielito','amorcito','mi todo','alegría','ilusión','primavera','te quiero','te adoro','te extraño','mi paz'];
-const SEC=[...(AMOR.join('♥')+'♥').replace(/ /g,'·')], GLIFOS=[...new Set(SEC)];
+const SEC=[...'Love♥'], GLIFOS=[...new Set(SEC)];
 const crece=p=>[p[0]*1.22, 0.72+(p[1]-0.72)*1.15, p[2]*1.22];
 const pts = [];
 function punto(p, col, size, drift = 0) {
@@ -228,8 +227,8 @@ for (let i = 0; i < 620; i++) {
   for (let i = 0; i < 38; i++) { const o = sup[Math.floor(rnd()*sup.length)]; punto(add(o.p, [0, 0.025, 0]), [1.0, 0.95, 1.0], 0.038); } }
 
 { const cab=pts.filter(p=>p.p[1]>0.8 && Math.hypot(p.p[0],p.p[2])>0.7);
-  for (let k=0;k<40;k++) { const i=Math.floor(rnd()*(cab.length-12)), r=[rnd(),rnd(),rnd()];
-    for (let j=0;j<(k<12?12:2);j++) { const o=cab[i+j]; pts.push({p:o.p,col:o.col,size:o.size,letter:o.letter,drift:4,r}); } } }
+  for (let k=0;k<110;k++) { const o=cab[Math.floor(rnd()*cab.length)];
+    pts.push({p:o.p,col:o.col,size:o.size,letter:[0,4,1,4,2,3,4][k%7],drift:4,r:[rnd(),rnd(),rnd()]}); } }
 /* verdes */
 const verde = (s) => [0.03 + 0.32*s*s, 0.17 + 0.58*s, 0.12 + 0.27*s];
 const bez = (a,b,c,t) => add(add(mul(a,(1-t)*(1-t)), mul(b,2*t*(1-t))), mul(c,t*t));
@@ -338,7 +337,7 @@ for (let m = 0; m < 2; m++) for (let i = 0; i < 170; i++) {
 const T_ARMA = 2.6, DUR = 7.0, VUELO = 1.8;
 const orden = pts.filter(p => !p.drift).sort((a,b) => a.p[1] - b.p[1]);
 orden.forEach((p,i) => p.t = T_ARMA + DUR*Math.pow(i/orden.length, 0.58) + rnd()*0.22);
-pts.forEach(p => { if (p.drift) p.t = T_ARMA + DUR + VUELO + (p.r ? p.r[2]*4 : rnd()*5); });
+pts.forEach(p => { if (p.drift) p.t = T_ARMA + DUR + VUELO + (p.r ? p.r[2]*6 : rnd()*5); });
 const T_FIN = T_ARMA + DUR + VUELO;
 
 const NP = pts.length, STRIDE = 13, datos = new Float32Array(NP*STRIDE);
@@ -368,7 +367,7 @@ attribute vec4 aInfo; // salida, letra, tamaño, flota
 uniform float uT, uAmb, uVuelo, uYaw, uPitch, uEscala, uDpr;
 uniform vec2 uRes, uCentro, uFrase, uMov;
 uniform float uPiso;
-varying vec3 vCol; varying float vLetra, vSolido;
+varying vec3 vCol; varying float vLetra, vSolido, vGiro;
 void main(){
   vec3 p = aPos;
   float flota = aInfo.w, edad = uT - aInfo.x, fade = 1.0;
@@ -440,7 +439,7 @@ void main(){
     col += destello * vec3(0.18);
     col *= 1.0 + 0.07 * sin(uT*1.7 + aPos.y*5.0 + aRnd.x*6.3);
   }
-  if (flota > 3.5) { tam *= 1.25*fade; col = aCol*1.4 + 0.08; fade = 1.0; }
+  if (flota > 3.5) { tam *= 2.3*fade; col = mix(aCol*1.5, vec3(1.0,0.72,0.8), 0.35); fade = 1.0; }
   bool visible = uT >= 0.0 && uT >= nace;
   if (uT < 0.0 && suelta) {   // letras tenues mientras se lee
     float ciclo = fract(uAmb/16.0 + aRnd.x);
@@ -454,15 +453,17 @@ void main(){
     gl_PointSize = tam * uDpr * 1.12;
   }
   vCol = col * fade; vLetra = aInfo.y;
+  vGiro = flota > 3.5 ? sin(uT*2.2 + aRnd.x*6.3)*0.9 : 0.0;
   vSolido = flota > 2.5 && flota < 3.5 ? 0.95*fade : (suelta ? 0.0 : smoothstep(0.8, 1.0, q));
   if (uT < 0.0) vSolido = 0.0;
   if (!suelta && aCol.z > 0.97 && q >= 1.0) vCol *= 0.7 + 0.7*pow(max(0.0, sin(uT*2.2 + aRnd.x*40.0)), 8.0);
 }`, `
 precision mediump float;
 uniform sampler2D uAtlas;
-varying vec3 vCol; varying float vLetra, vSolido;
+varying vec3 vCol; varying float vLetra, vSolido, vGiro;
 void main(){
-  float a = texture2D(uAtlas, (vec2(mod(floor(vLetra+0.5),8.0), floor((floor(vLetra+0.5)+0.5)/8.0)) + gl_PointCoord)/8.0, -0.6).a;
+  vec2 pc = clamp(mat2(cos(vGiro), sin(vGiro), -sin(vGiro), cos(vGiro))*(gl_PointCoord - 0.5) + 0.5, 0.02, 0.98);
+  float a = texture2D(uAtlas, (vec2(mod(floor(vLetra+0.5),8.0), floor((floor(vLetra+0.5)+0.5)/8.0)) + pc)/8.0, -0.6).a;
   if (length(gl_PointCoord - 0.5) < 0.48*vSolido) {
     gl_FragColor = vec4(mix(vCol*0.74, vCol*0.6 + vec3(0.5,0.38,0.42)*max(vCol.r, max(vCol.g, vCol.b)), smoothstep(0.2, 0.6, a)) * (1.08 - 0.5*length(gl_PointCoord - vec2(0.4,0.35)))*1.04, 1.0);
     return;
@@ -883,32 +884,70 @@ const PARRAFOS = [
 const texto = $('texto'), seguir = $('seguir'), puntos = $('puntos'), fr = $('frase');
 PARRAFOS.forEach(() => puntos.appendChild(document.createElement('i')));
 let frase = [0, 1];
+let cuadroF = 0;
 function pintaFrase() {
-  const w = Math.min(innerWidth*0.96, 900), g = fr.getContext('2d'), F = '"Great Vibes", cursive';
+  cancelAnimationFrame(cuadroF);
+  const T = 'Even from afar', F = '"Great Vibes", cursive', g = fr.getContext('2d');
+  const w = Math.round(Math.min(innerWidth*0.96, 900)), alto = innerHeight, k = Math.min(2, devicePixelRatio || 1);
   g.font = '100px ' + F;
-  const px = Math.min(190, 86*w/g.measureText('Even from afar').width), h = Math.ceil(px*1.9), k = Math.min(2, devicePixelRatio || 1);
-  fr.width = w*k; fr.height = h*k; fr.style.width = w+'px'; fr.style.height = h+'px';
-  g.scale(k,k); g.font = px + 'px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#ffdbe3'; g.shadowColor = '#ff2a58'; g.shadowBlur = 22*k;
-  const T = 'Even from afar', x0 = (w - g.measureText(T).width)/2;
+  const px = Math.min(190, 86*w/g.measureText(T).width), cx = w/2, cy = alto/2;
+  fr.width = w*k; fr.height = alto*k; fr.style.width = w+'px'; fr.style.height = alto+'px';
+  const frase_ = c => { c.font = px+'px '+F; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(T, cx, cy); };
+  const lienzo = (a,b) => { const c = document.createElement('canvas'); c.width = a; c.height = b; return c; };
+  const o = lienzo(w, alto), og = o.getContext('2d'); frase_(og);
+  const d = og.getImageData(0,0,o.width,o.height).data, pun = [];
+  for (let y = 0; y < o.height; y += 3) for (let x = 0; x < o.width; x += 3) if (d[(y*o.width+x)*4+3] > 150) pun.push([x,y]);
+  const P = Array.from({length: pun.length ? 850 : 0}, (_,i) => {
+    const [x,y] = pun[Math.floor(Math.random()*pun.length)];
+    return {x, y, a: Math.random()*6.283, R: (0.2 + Math.random()*0.4)*Math.max(w,alto), d: x/w*1.1 + Math.random()*0.3, s: 4 + Math.random()*7, h: i%9 === 0};
+  });
+  const luz = lienzo(64,64), l = luz.getContext('2d'), r = l.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'#fff'); r.addColorStop(0.22,'rgba(255,175,195,.9)'); r.addColorStop(1,'rgba(255,40,100,0)');
+  l.fillStyle = r; l.fillRect(0,0,64,64);
+  const cora = lienzo(64,64), h = cora.getContext('2d');
+  h.font = '46px serif'; h.textAlign = 'center'; h.textBaseline = 'middle'; h.shadowColor = '#ff2a58'; h.shadowBlur = 12; h.fillStyle = '#ff5c86'; h.fillText('♥\uFE0E',32,34);
+  const pon = (img,x,y,t,a) => { g.globalAlpha = a; g.drawImage(img, x-t/2, y-t/2, t, t); };
   const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  g.textAlign = 'left';
   let t0 = null;
   const paso = ahora => {
     if (t0 === null) t0 = ahora;
-    const t = quieto ? 9 : (ahora - t0)/1000;
-    g.clearRect(0,0,w,h);
-    [...T].forEach((ch,i) => {
-      const q = clamp((t - i*0.17)/0.55, 0, 1); if (!q) return;
-      const e = 1 - (1-q)**3, x = x0 + g.measureText(T.slice(0,i)).width, y = h/2 - (1-e)*px*0.4;
-      g.globalAlpha = e; g.shadowBlur = (22 + 30*(1-q))*k;
-      g.fillText(ch, x, y); g.fillText(ch, x, y);
-    });
+    const t = quieto ? 9 : (ahora - t0)/1000, b = t - 2.35;
+    g.setTransform(k,0,0,k,0,0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0,0,w,alto);
+    const v = smooth((t-1.6)/0.9);
+    if (v > 0) {
+      const grad = g.createLinearGradient(0, cy-px*0.5, 0, cy+px*0.5);
+      grad.addColorStop(0,'#fff6e8'); grad.addColorStop(0.55,'#ffd0dc'); grad.addColorStop(1,'#ff7a9e');
+      g.globalAlpha = v; g.fillStyle = grad; g.shadowColor = '#ff2a58'; g.shadowBlur = (22 + 50*Math.exp(-Math.pow(b/0.28,2)))*k;
+      frase_(g); frase_(g); g.shadowBlur = 0;
+      const q = (t-2.6)/0.9;
+      if (q > 0 && q < 1) {   // brillo que recorre las letras
+        const x = (q*1.4 - 0.2)*w, m = g.createLinearGradient(x-55,0,x+55,45);
+        m.addColorStop(0,'rgba(255,255,255,0)'); m.addColorStop(0.5,'rgba(255,240,170,1)'); m.addColorStop(1,'rgba(255,255,255,0)');
+        g.globalCompositeOperation = 'source-atop'; g.fillStyle = m; g.fillRect(0, cy-px, w, px*2);
+      }
+    }
+    g.globalCompositeOperation = 'lighter';
+    const apaga = 1 - smooth((t-2.2)/0.8);
+    if (apaga > 0) for (const p of P) {
+      const q = clamp((t - p.d)/1.4, 0, 1); if (!q) continue;
+      const e = 1 - Math.pow(1-q, 3), rr = (1-e)*p.R, a = p.a + (1-e)*4.5;
+      pon(p.h ? cora : luz, p.x + Math.cos(a)*rr, p.y + Math.sin(a)*rr, p.s*(p.h ? 2.4 : 1.6)*(1.6 - 0.6*e), Math.min(1,q*3)*apaga);
+    }
+    if (b > 0 && b < 1.4) {   // estallido de corazones y aro de luz
+      const e = 1 - Math.exp(-b*2.4);
+      for (let i = 0; i < 50; i++) {
+        const a = i*2.4, lejos = (0.25 + (i*37%50)/85)*w;
+        pon(i%3 ? cora : luz, cx + Math.cos(a)*lejos*e, cy + Math.sin(a)*lejos*0.7*e + 80*b*b, 14 + (i%5)*6, 1 - b/1.4);
+      }
+      if (b < 1) { g.globalAlpha = 1-b; g.strokeStyle = '#ffb3c8'; g.lineWidth = 4*(1-b) + 0.5; g.beginPath(); g.ellipse(cx, cy, w*0.6*Math.sqrt(b), px*1.2*Math.sqrt(b), 0, 0, 7); g.stroke(); }
+    }
     g.globalAlpha = 1;
-    if (t < T.length*0.17 + 0.55) requestAnimationFrame(paso);
+    if (t < 3.8) cuadroF = requestAnimationFrame(paso);
   };
-  requestAnimationFrame(paso);
+  cuadroF = requestAnimationFrame(paso);
 }
+if (document.fonts) document.fonts.load('100px "Great Vibes"').catch(()=>{});
+
 /* cada letrita nace en un punto del trazo de la frase */
 function muestrear() {
   const c = fr.getBoundingClientRect(), d = fr.getContext('2d').getImageData(0,0,fr.width,fr.height).data, ok = [];
@@ -976,7 +1015,7 @@ function avanzar() {
   } else {
     $('carta').classList.add('fuera');
     luego(0.6, () => { pintaFrase(); fr.className = ''; $('bloom').classList.remove('fuera'); });
-    luego(4.4, estallar);
+    luego(5.2, estallar);
   }
 }
 function comenzar() {
