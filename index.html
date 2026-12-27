@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bloom</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400&family=Orbitron:wght@500;800&family=Share+Tech+Mono&display=swap">
+<title>Even from afar</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400&family=Orbitron:wght@500;800&family=Share+Tech+Mono&family=Great+Vibes&family=Dancing+Script:wght@500;700&family=Pinyon+Script&display=swap">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;overflow:hidden;background:#050207;color:#dbf9ff;font-family:'Exo 2',system-ui,sans-serif}
@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Rosa roja con tallo verde formada por las letras de BLOOM"></canvas>
+<canvas id="c" aria-label="Animación de la carta"></canvas>
 
 <style>
   #inicio{justify-content:center;gap:26px;padding:24px;text-align:center}
@@ -31,7 +31,7 @@
 </div>
 
 <style>
-  #carta{touch-action:manipulation;overflow-y:auto;padding:58px 26px 24px;cursor:pointer}
+  #carta{touch-action:manipulation;overflow-y:auto;padding:28px 26px;cursor:pointer}
   #hoja{margin:auto 0;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:30px}
   #texto{font-size:clamp(16px,4.7vw,21px);line-height:1.75;text-align:center;text-wrap:pretty;text-shadow:-1px 0 rgba(255,0,90,.45),1px 0 rgba(0,220,255,.45),0 0 10px rgba(120,230,255,.6);transition:opacity .4s;animation:parpadeo 5s linear infinite}
   #texto .w{display:inline-block}
@@ -54,28 +54,27 @@
 
 <style>
   #bloom{justify-content:center;pointer-events:none}
-  #palabra{display:flex;font-family:'Orbitron',monospace;font-weight:800;font-size:clamp(46px,14vw,96px);letter-spacing:0;gap:.06em;color:#ff5470;text-shadow:0 0 10px #ff1f4b,0 0 34px #ff1f4b,-2px 0 rgba(0,220,255,.55)}
-  #palabra span{position:relative;display:inline-block}
-  #palabra b{visibility:hidden;font-weight:inherit}
-  #palabra i{position:absolute;left:0;top:0;font-style:normal;transition:transform 1.3s cubic-bezier(.15,.7,.3,1),opacity 1.3s ease-in}
-  #palabra i:nth-of-type(1){clip-path:polygon(-30% -30%,130% -30%,130% 36%,-30% 58%)}
-  #palabra i:nth-of-type(2){clip-path:polygon(-30% 58%,62% 43%,40% 130%,-30% 130%)}
-  #palabra i:nth-of-type(3){clip-path:polygon(62% 43%,130% 36%,130% 130%,40% 130%)}
-  #palabra.tiembla span{animation:temblor .12s linear infinite}
-  #palabra.roto i{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--g)) scale(.6)}
+  #frase{position:static;width:auto;height:auto;display:block}
+  #frase.escribe{animation:escribe 1.9s ease-in-out both}
+  @keyframes escribe{from{clip-path:inset(-20% 100% -20% -5%)}to{clip-path:inset(-20% -5% -20% -5%)}}
+  #frase.tiembla{animation:temblor .12s linear infinite}
+  #frase.tiembla.fuerte{animation:temblor2 .09s linear infinite}
+  #frase.roto{animation:rompe 1.3s linear forwards}
+  @keyframes rompe{from{clip-path:inset(-20% -5% -20% -5%)}to{clip-path:inset(-20% -5% -20% 105%)}}
+  @media (prefers-reduced-motion:reduce){#frase.roto{visibility:hidden}}
   @keyframes temblor{0%,100%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
-  #palabra.tiembla.fuerte span{animation:temblor2 .09s linear infinite}
-  @keyframes temblor2{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(6px,-3px) rotate(2.5deg)}50%{transform:translate(-6px,4px) rotate(-3deg)}75%{transform:translate(3px,5px) rotate(1.5deg)}}
+  @keyframes temblor2{0%,100%{transform:translate(0,0)}25%{transform:translate(4px,-2px) rotate(1deg)}50%{transform:translate(-4px,3px) rotate(-1deg)}75%{transform:translate(2px,3px)}}
   #c.sismo{animation:sismo .13s linear infinite}
   @keyframes sismo{0%,100%{transform:translate(0,0)}33%{transform:translate(5px,-4px)}66%{transform:translate(-5px,3px)}}
 </style>
-<div id="bloom" class="capa fuera"><div id="palabra" role="img" aria-label="BLOOM."></div></div>
+<div id="bloom" class="capa fuera"><canvas id="frase" role="img" aria-label="Even from afar"></canvas></div>
 
 <style>
   #final{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 24px max(16px,env(safe-area-inset-bottom));text-align:center;opacity:0;visibility:hidden;transition:opacity 2s,visibility 2s}
   #final.ver{opacity:1;visibility:visible}
-  #final p{max-width:480px;font-size:clamp(14px,4vw,18px);line-height:1.6;text-wrap:balance;text-shadow:0 0 10px rgba(120,230,255,.8)}
-  #final .firma{color:#ff9aab;font-style:italic;margin-top:-6px}
+  #final p{max-width:480px;font-size:clamp(14px,4vw,18px);line-height:1.6;text-wrap:balance;font-family:'Dancing Script',cursive;font-size:clamp(19px,5.6vw,25px);color:#ffe6ec;text-shadow:0 0 12px rgba(255,70,120,.75)}
+  #final #firma{margin-top:-6px}
+  #firma b{font-family:'Pinyon Script',cursive;font-weight:400;font-size:2.6em;line-height:1;margin-left:.2em;vertical-align:-.12em;color:#ff7f98}
   #repetir{background:transparent;color:#ff9aab;border:1px solid rgba(255,70,105,.6);border-radius:999px;padding:8px 18px;font-size:10px;letter-spacing:.2em;text-transform:uppercase}
   #aviso{position:fixed;left:20px;right:20px;top:45%;text-align:center;display:none}
   @media (min-width:700px) and (min-height:600px){
@@ -84,11 +83,11 @@
     #seguir{font-size:13px;padding:14px 28px}
     #inicio p{font-size:19px}
     #abrir{font-size:17px;padding:24px 40px}
-    #final p{max-width:660px;font-size:clamp(20px,2.4vmin,26px)}
+    #final p{max-width:660px;font-size:clamp(24px,3vmin,32px)}
     #repetir{font-size:12px;padding:11px 24px}
   }
   @media (orientation:landscape) and (max-height:520px){
-    #carta{padding:10px 58px}
+    #carta{padding:12px 24px}
     #hoja{max-width:640px;gap:12px}
     #texto{font-size:clamp(14px,4.3vh,18px);line-height:1.55}
     #seguir{padding:8px 18px}
@@ -97,8 +96,8 @@
   }
 </style>
 <div id="final">
-  <p>De todas las flores que florecen en el mundo, siempre habrá una que me recuerde a ti.</p>
-  <p class="firma">Con cariño, siempre. ❤️</p>
+  <p>«Incluso desde lejos, mi deseo siempre será verte florecer».</p>
+  <p id="firma">Con todo mi cariño <b>J</b></p>
   <button id="repetir" type="button">Leer otra vez</button>
 </div>
 <style>
@@ -132,7 +131,7 @@ const LUZ = norm([-0.45, 0.8, 0.55]);
 
 const pts = [];
 function punto(p, col, size, drift = 0) {
-  pts.push({p, col, size, drift, letter: pts.length % 5});
+  pts.push({p, col, size, drift, letter: pts.length % 9});
 }
 const luz = (fu, fv, a, b) => {
   const e = 0.012;
@@ -283,9 +282,10 @@ function programa(vs, fs) {
 
 const flor = programa(`
 attribute vec3 aPos, aCol, aRnd;
+attribute vec2 aIni;
 attribute vec4 aInfo; // salida, letra, tamaño, flota
 uniform float uT, uAmb, uVuelo, uYaw, uPitch, uEscala, uDpr;
-uniform vec2 uRes, uCentro, uSrc[5];
+uniform vec2 uRes, uCentro, uFrase;
 varying vec3 vCol; varying float vLetra;
 void main(){
   vec3 p = aPos;
@@ -307,30 +307,28 @@ void main(){
   float z = -p.z * 0.2;
 
   bool suelta = flota > 0.5;
-  bool enNube = !suelta && aRnd.y < 0.085;
-  float estalla = 1.3 * pow(aRnd.z, 0.35);
-  float nace = suelta ? aInfo.x : (enNube ? estalla : aInfo.x - 0.35);
+  bool enNube = !suelta && aRnd.y < 0.16;
+  float rompe = 1.3 * clamp((aIni.x - uFrase.x) / uFrase.y, 0.0, 1.0);
+  float nace = suelta ? aInfo.x : rompe;
   float q = suelta ? 1.0 : clamp(edad / uVuelo, 0.0, 1.0);
   vec2 pos = meta; vec3 col = aCol;
   if (q < 1.0) {
-    int l = int(aInfo.y + 0.5);
-    vec2 ini = l==0 ? uSrc[0] : l==1 ? uSrc[1] : l==2 ? uSrc[2] : l==3 ? uSrc[3] : uSrc[4];
-    ini += vec2(fract(aRnd.x*37.1)-0.5, fract(aRnd.y*53.7)-0.5) * vec2(34.0, 46.0);
+    vec2 ini = aIni;
     float h1 = fract(aRnd.x*91.7 + aRnd.z*7.3), h2 = fract(aRnd.z*47.3 + aRnd.x*13.1);
     float ang = h2*6.2832 + uT*0.24;
     vec2 centro = uRes * vec2(0.5, 0.45);
     vec2 nube = centro + vec2(cos(ang)*uRes.x*0.54, sin(ang)*uRes.y*0.43) * pow(h1, 0.62) * (0.8 + 0.45*fract(aRnd.y*117.3));
-    float b = clamp((uT - estalla) / 1.3, 0.0, 1.0);
+    float b = clamp((uT - rompe) / 1.7, 0.0, 1.0);
     b = 1.0 - pow(1.0 - b, 3.0);
-    vec2 p0 = mix(ini, nube, b);
+    vec2 p0 = mix(ini, nube, b) + vec2(sin(b*6.28 + h2*6.28), cos(b*5.0 + h1*6.28) - 1.0) * 30.0 * sin(b*3.14159);
     vec2 c1 = mix(p0, centro, 0.3) + vec2(-sin(ang), cos(ang)) * 70.0;
     vec2 c2 = meta + vec2((aRnd.z-0.5)*90.0, 60.0 + aRnd.y*110.0);
     float e = q*q*(3.0 - 2.0*q), m = 1.0 - e;
     pos = m*m*m*p0 + 3.0*m*m*e*c1 + 3.0*m*e*e*c2 + e*e*e*meta;
-    float suelto = mix(13.0, 5.5 + h1*5.0, b);
+    float suelto = mix(6.0, h2 > 0.9 ? 16.0 + h1*9.0 : 7.0 + h1*5.0, b);
     tam = mix(suelto, tam, smoothstep(0.0, 0.7, q));
-    if (!enNube) tam *= clamp((uT - nace) / 0.35, 0.0, 1.0);
-    vec3 enAire = mix(vec3(1.0, 0.4, 0.52), vec3(0.95, 0.16, 0.3) * (0.4 + h2*0.75), b);
+    if (!enNube) tam *= max(1.0 - clamp((uT - rompe) / 1.2, 0.0, 1.0), clamp((edad + 0.35) / 0.35, 0.0, 1.0));
+    vec3 enAire = mix(vec3(1.0, 0.82, 0.86), vec3(0.95, 0.16, 0.3) * (0.4 + h2*0.75), b);
     col = mix(enAire, aCol, smoothstep(0.2, 0.95, q));
     z = mix(-0.9 + h1*0.1, z, smoothstep(0.75, 1.0, q));
   } else if (!suelta) {
@@ -356,7 +354,7 @@ precision mediump float;
 uniform sampler2D uAtlas;
 varying vec3 vCol; varying float vLetra;
 void main(){
-  float a = texture2D(uAtlas, vec2((floor(vLetra+0.5) + gl_PointCoord.x)/8.0, gl_PointCoord.y), -0.4).a;
+  float a = texture2D(uAtlas, vec2((floor(vLetra+0.5) + gl_PointCoord.x)/16.0, gl_PointCoord.y), -0.4).a;
   if (a < 0.22) discard;
   a = min(1.0, a*1.35);
   gl_FragColor = vec4(vCol*a, a);
@@ -382,15 +380,19 @@ void main(){
 }`);
 
 const atlas = document.createElement('canvas');
-atlas.width = 512; atlas.height = 64;
+atlas.width = 1024; atlas.height = 64;
 const tex = gl.createTexture();
 function pintaAtlas() {
   const g = atlas.getContext('2d');
-  g.clearRect(0,0,512,64);
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '900 58px "Share Tech Mono", ui-monospace, monospace';
-  g.lineWidth = 4; g.strokeStyle = '#fff';
-  [...'BLOOM'].forEach((ch,i) => { g.strokeText(ch, i*64+32, 35); g.fillText(ch, i*64+32, 35); });
+  g.clearRect(0,0,1024,64);
+  g.fillStyle = g.strokeStyle = '#fff'; g.lineJoin = 'round';
+  [...'Evenfroma'.replace('Evenfroma','Evnfromae')].forEach((ch,i) => {
+    g.font = '700 64px "Dancing Script", cursive';
+    const m = g.measureText(ch), iz = m.actualBoundingBoxLeft, ar = m.actualBoundingBoxAscent;
+    const w = iz + m.actualBoundingBoxRight, h = ar + m.actualBoundingBoxDescent, k = 54/Math.max(w,h);
+    g.save(); g.translate(i*64+32, 32); g.scale(k,k); g.lineWidth = 5/k;
+    g.strokeText(ch, iz-w/2, ar-h/2); g.fillText(ch, iz-w/2, ar-h/2); g.restore();
+  });
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
   gl.generateMipmap(gl.TEXTURE_2D);
@@ -398,11 +400,14 @@ function pintaAtlas() {
 }
 pintaAtlas();
 if (document.fonts) document.fonts.ready.then(() => encuadre());
-if (document.fonts) document.fonts.load('58px "Share Tech Mono"').then(pintaAtlas).catch(()=>{});
+if (document.fonts) document.fonts.load('700 64px "Dancing Script"').then(pintaAtlas).catch(()=>{});
 
 const bufP = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, bufP);
 gl.bufferData(gl.ARRAY_BUFFER, datos, gl.STATIC_DRAW);
+const bufI = gl.createBuffer(), aIni = gl.getAttribLocation(flor.p, 'aIni');
+gl.bindBuffer(gl.ARRAY_BUFFER, bufI);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NP*2), gl.DYNAMIC_DRAW);
 const bufQ = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, bufQ);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
@@ -639,30 +644,39 @@ canvas.addEventListener('pointerup', () => arrastre = null);
 canvas.addEventListener('pointercancel', () => arrastre = null);
 
 const PARRAFOS = [
-  'No quería dejar pasar estos días sin desearte, de todo corazón, un próximo año lleno de cosas bonitas. Que la vida te regale momentos que te hagan feliz, sueños que se hagan realidad y nuevas razones para seguir creyendo en todo lo que eres capaz de lograr. Deseo que nunca te falten las fuerzas para levantarte ante las dificultades, ni la ilusión para perseguir aquello que tanto anhela tu corazón. Que, incluso en los días difíciles, encuentres motivos para sonreír y recuerdes que siempre vale la pena seguir adelante.',
-  'A veces me pregunto cómo estarás, cómo te estará tratando la vida, qué nuevos sueños habrán llegado a tu corazón y cuántas cosas bonitas estarás viviendo. Me gusta pensar que estás encontrando tu camino, creciendo y acercándote a todo aquello que alguna vez quisiste. Y, sinceramente, me hace feliz saber que, dentro de lo que cabe, estás bien.',
-  'No sé si todavía recuerdas nuestras conversaciones, los pequeños detalles, los planes que hacíamos y todas aquellas promesas que alguna vez nos hicimos con tanta ilusión. Yo todavía las guardo con mucho cariño. Recuerdo lo bonito que era imaginar tantas cosas a tu lado y la ilusión con la que alguna vez pensamos en un futuro juntos. Para mí, todo aquello siempre tendrá un lugar muy especial.',
-  'Te amé con el alma, de una manera sincera, con todas las ganas de que aquello que soñábamos pudiera hacerse realidad. Y nunca voy a arrepentirme de haberte querido tanto. Hay sentimientos y recuerdos que el tiempo no borra; simplemente permanecen en algún rincón del corazón.',
-  'Recuerdo cuánto me gustaba sorprenderte con pequeños detalles, regalarte flores y encontrar cualquier excusa para sacarte una sonrisa. Eran pequeñas maneras de demostrarte lo especial que eras para mí. Hoy la distancia hace que ya no pueda hacerlo como antes, pero quise encontrar una manera de tener nuevamente ese detalle contigo.',
-  'Espero que este año te permita descubrir nuevas razones para ser feliz, que nunca pierdas tu esencia y que sigas persiguiendo todo aquello que te haga sentir viva. Que la vida te sorprenda bonito y te permita alcanzar incluso esos sueños que todavía guardas en silencio.'
+  'No quería dejar que terminara el año sin dedicarte unas palabras. Quizás llevamos un tiempo sin hablar como antes y la distancia ha ido cambiando muchas cosas, pero hay sentimientos y recuerdos que siguen ocupando un lugar especial, y tú eres parte de ellos.',
+  'A veces pienso en todo lo que hemos vivido desde que nuestros caminos se cruzaron. Las conversaciones, las risas, las ocurrencias y tantos pequeños momentos que hicieron de nuestra historia algo tan bonito. Me quedo con mucho cariño de todo aquello y, especialmente, con esa forma tan tuya de hacerme sonreír.',
+  'No sé cómo han sido tus días últimamente, pero espero, de corazón, que estés bien. Que esta nueva etapa te esté tratando bonito, que encuentres fuerzas cuando las cosas se compliquen y que nunca te rindas con tus sueños. Cuídate mucho, disfruta de las pequeñas cosas y no permitas que las dificultades apaguen esa luz tan tuya. Aunque a veces no sepa de ti, sigo deseando que seas feliz.',
+  'No voy a negar que extraño cómo eran las cosas antes. Me gustaría que la distancia no hubiera cambiado tanto nuestra manera de estar presentes el uno para el otro. Pero, a pesar de todo, no quiero que el silencio le quite valor a lo bonito que hemos compartido. Todavía hay mucho cariño en mí y, si algo tengo claro, es que me alegra haberte encontrado.',
+  'Hay algo especialmente bonito en ver crecer a alguien. Deseo que la vida te regale luz, nuevas oportunidades y la fuerza necesaria para seguir adelante, incluso cuando las estaciones no sean tan amables.',
+  'Y antes de terminar, hay algo más que quiero regalarte...',
 ];
-const texto = $('texto'), seguir = $('seguir'), puntos = $('puntos'), palabra = $('palabra');
+const texto = $('texto'), seguir = $('seguir'), puntos = $('puntos'), fr = $('frase');
 PARRAFOS.forEach(() => puntos.appendChild(document.createElement('i')));
-[...'BLOOM.'].forEach((ch,i) => {
-  const sp = document.createElement('span'), base = document.createElement('b');
-  base.textContent = ch; sp.appendChild(base);
-  [[-1,-1.4],[-1.5,1.1],[1.4,1.2]].forEach(([dx,dy],k) => {
-    const t = document.createElement('i');
-    t.textContent = ch; t.setAttribute('aria-hidden','true');
-    t.style.setProperty('--x', ((dx + (i-2.5)*0.45) * (34 + rnd()*40)) + 'px');
-    t.style.setProperty('--y', (dy * (40 + rnd()*60)) + 'px');
-    t.style.setProperty('--g', ((rnd()-0.5)*220) + 'deg');
-    sp.appendChild(t);
-  });
-  palabra.appendChild(sp);
-});
+let frase = [0, 1];
+function pintaFrase() {
+  const w = Math.min(innerWidth*0.96, 900), g = fr.getContext('2d'), F = '"Great Vibes", cursive';
+  g.font = '100px ' + F;
+  const px = Math.min(190, 86*w/g.measureText('Even from afar').width), h = Math.ceil(px*1.9), k = Math.min(2, devicePixelRatio || 1);
+  fr.width = w*k; fr.height = h*k; fr.style.width = w+'px'; fr.style.height = h+'px';
+  g.scale(k,k); g.font = px + 'px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffdbe3'; g.shadowColor = '#ff2a58'; g.shadowBlur = 22*k;
+  g.fillText('Even from afar', w/2, h/2); g.fillText('Even from afar', w/2, h/2);
+}
+/* cada letrita nace en un punto del trazo de la frase */
+function muestrear() {
+  const c = fr.getBoundingClientRect(), d = fr.getContext('2d').getImageData(0,0,fr.width,fr.height).data, ok = [];
+  for (let y = 0; y < fr.height; y += 2) for (let x = 0; x < fr.width; x += 2) if (d[(y*fr.width+x)*4+3] > 170) ok.push([x,y]);
+  const e = c.width/fr.width, ini = new Float32Array(NP*2);
+  for (let i = 0; i < NP; i++) {
+    const [x,y] = ok[Math.floor(Math.random()*ok.length)] || [fr.width/2, fr.height/2];
+    ini[i*2] = c.left + x*e; ini[i*2+1] = c.top + y*e;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufI); gl.bufferData(gl.ARRAY_BUFFER, ini, gl.DYNAMIC_DRAW);
+  frase = [c.left, c.width];
+}
+if (document.fonts) document.fonts.load('100px "Great Vibes"').catch(()=>{});
 
-const src = new Float32Array(10);
 let parrafo = 0, letras = [], escritas = 0, reloj = null, ultimoToque = 0;
 const luego = (s,f) => temporizadores.push(setTimeout(f, s*1000));
 
@@ -671,13 +685,6 @@ function terminar() {
   letras.forEach(l => l.classList.add('on'));
   seguir.classList.add('ver');
 }
-function ajustar() {
-  const carta = $('carta');
-  texto.style.fontSize = '';
-  let t = parseFloat(getComputedStyle(texto).fontSize);
-  while (carta.scrollHeight > carta.clientHeight && t > 13) texto.style.fontSize = (t -= 0.5) + 'px';
-}
-addEventListener('resize', ajustar);
 function escribir(n) {
   parrafo = n; texto.textContent = ''; letras = []; escritas = 0;
   texto.setAttribute('aria-label', PARRAFOS[n]);
@@ -688,25 +695,22 @@ function escribir(n) {
     texto.appendChild(caja);
   });
   [...puntos.children].forEach((p,i) => p.classList.toggle('on', i <= n));
-  seguir.textContent = n === PARRAFOS.length-1 ? 'tengo un detalle para ti ›' : 'continuar ›';
+  seguir.textContent = n === PARRAFOS.length-1 ? 'ver mi regalo ›' : 'continuar ›';
   seguir.classList.remove('ver');
   texto.style.opacity = 1;
-  ajustar();
   $('carta').scrollTop = 0;
   clearInterval(reloj);
-  reloj = setInterval(() => { letras[escritas++].classList.add('on'); if (escritas >= letras.length) terminar(); }, 28);
+  reloj = setInterval(() => { letras[escritas++].classList.add('on'); if (escritas >= letras.length) terminar(); }, 34);
 }
 function estallar() {
-  [...palabra.children].slice(0,5).forEach((sp,i) => {
-    const c = sp.getBoundingClientRect(); src[i*2] = c.left + c.width/2; src[i*2+1] = c.top + c.height/2;
-  });
-  palabra.classList.add('tiembla');
+  muestrear();
+  fr.className = 'tiembla';
   sonar('tension'); musicaA(MUSICA_BAJA);
   const vibrar = p => { try { if (!mudo && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
   vibrar([40,90,50,80,60,60]);
-  luego(1.3, () => { palabra.classList.add('fuerte'); canvas.classList.add('sismo'); vibrar([90,40,110,30,130,30,160,20,200]); });
+  luego(1.3, () => { fr.classList.add('fuerte'); canvas.classList.add('sismo'); vibrar([90,40,110,30,130,30,160,20,200]); });
   luego(2.6, () => {
-    palabra.classList.remove('tiembla','fuerte'); palabra.classList.add('roto'); vibrar(350);
+    fr.className = 'roto'; vibrar(350);
     luego(0.9, () => canvas.classList.remove('sismo'));
     musicaA(MUSICA_ALTA*0.5, 3, 1.5); musicaA(MUSICA_ALTA, T_FIN + 2, 1.5);
     inicio = performance.now(); giro = 0; vel = 0;
@@ -725,7 +729,7 @@ function avanzar() {
     luego(0.4, () => escribir(parrafo+1));
   } else {
     $('carta').classList.add('fuera');
-    luego(0.6, () => $('bloom').classList.remove('fuera'));
+    luego(0.6, () => { pintaFrase(); fr.className = 'escribe'; $('bloom').classList.remove('fuera'); });
     luego(2.8, estallar);
   }
 }
@@ -734,7 +738,7 @@ function comenzar() {
   canvas.classList.remove('sismo');
   temporizadores.forEach(clearTimeout); temporizadores = [];
   inicio = null;
-  palabra.classList.remove('roto','tiembla','fuerte');
+  fr.className = ''; fr.width = fr.width;
   $('bloom').classList.add('fuera');
   $('final').classList.remove('ver');
   $('inicio').classList.add('fuera');
@@ -779,9 +783,12 @@ function cuadro(ahora) {
   gl.uniform1f(u.uYaw, giro + vaiven); gl.uniform1f(u.uPitch, PITCH);
   gl.uniform1f(u.uEscala, escala); gl.uniform1f(u.uDpr, dpr);
   gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uCentro, centro[0], centro[1]);
-  gl.uniform2fv(u.uSrc, src);
+  gl.uniform2f(u.uFrase, frase[0], frase[1]);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufI);
+  gl.enableVertexAttribArray(aIni);
+  gl.vertexAttribPointer(aIni, 2, gl.FLOAT, false, 0, 0);
   gl.drawArrays(gl.POINTS, 0, NP);
-  attr.forEach(a => gl.disableVertexAttribArray(a));
+  [...attr, aIni].forEach(a => gl.disableVertexAttribArray(a));
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
 
   let origen = escena;
