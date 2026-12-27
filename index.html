@@ -72,8 +72,10 @@
 <style>
   #final{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 24px max(16px,env(safe-area-inset-bottom));text-align:center;opacity:0;visibility:hidden;transition:opacity 2s,visibility 2s}
   #final.ver{opacity:1;visibility:visible}
-  #final p{max-width:480px;font-size:clamp(14px,4vw,18px);line-height:1.6;text-wrap:balance;font-family:'Dancing Script',cursive;font-size:clamp(19px,5.6vw,25px);color:#ffe6ec;text-shadow:0 0 12px rgba(255,70,120,.75)}
-  #final #firma{margin-top:-6px}
+  #final p{max-width:480px;font-size:clamp(14px,4vw,18px);line-height:1.6;text-wrap:balance;font-family:'Dancing Script',cursive;font-size:clamp(17px,4.8vw,23px);line-height:1.45;color:#ffe6ec;text-shadow:0 0 12px rgba(255,70,120,.75)}
+  #final #firma{margin-top:-10px}
+  #final{gap:8px}
+  #final #pista{font-family:'Exo 2',sans-serif;font-size:12px;opacity:.65;text-shadow:none}
   #firma b{font-family:'Pinyon Script',cursive;font-weight:400;font-size:2.6em;line-height:1;margin-left:.2em;vertical-align:-.12em;color:#ff7f98}
   #repetir{background:transparent;color:#ff9aab;border:1px solid rgba(255,70,105,.6);border-radius:999px;padding:8px 18px;font-size:10px;letter-spacing:.2em;text-transform:uppercase}
   #aviso{position:fixed;left:20px;right:20px;top:45%;text-align:center;display:none}
@@ -96,8 +98,9 @@
   }
 </style>
 <div id="final">
-  <p>«Incluso desde lejos, mi deseo siempre será verte florecer».</p>
+  <p>«Quizá la vida nos llevó por estaciones distintas, pero aún guardo, como una semilla, la esperanza de encontrarnos en una misma primavera».</p>
   <p id="firma">Con todo mi cariño <b>J</b></p>
+  <p id="pista">Desliza para girarla · pellizca para acercarla</p>
   <button id="repetir" type="button">Leer otra vez</button>
 </div>
 <style>
@@ -140,13 +143,13 @@ const luz = (fu, fv, a, b) => {
 };
 
 /* pétalos: de dentro (cerrados) hacia fuera (abiertos) */
-const N = 30, PASO = 0.047;
+const N = 34, PASO = 0.041;
 for (let i = 0; i < N; i++) {
   const k = i / (N-1);
   const th0 = i * 2.39996;
   const L = lerp(0.86, 1.25, k);
   const ancho = lerp(2.1, 0.92, Math.pow(k,0.7));
-  const p0 = lerp(0.85, 1.55, k), p1 = lerp(0.0, 0.6, Math.pow(k,1.3)), p2 = lerp(-0.5, 1.85, Math.pow(k,2.2));
+  const p0 = lerp(0.85, 1.55, k), p1 = lerp(0.0, 0.6, Math.pow(k,1.3)), p2 = lerp(-0.5, 2.0, Math.pow(k,2.2));
   const r0 = lerp(0.015, 0.13, k), y0 = lerp(0.1, -0.08, k);
   const M = 40, R = [r0], Y = [y0];
   for (let j = 1; j <= M; j++) {
@@ -173,16 +176,28 @@ for (let i = 0; i < N; i++) {
     for (let b = 0; b <= cols; b++) {
       const v = clamp((b + (rnd()-0.5)*0.5)/cols*2 - 1, -1, 1);
       const d = luz(S, S, s, v);
-      const sombra = (0.1 + 0.9*Math.pow(d,1.6)) * (0.2 + 0.8*Math.pow(s,1.8)) * tono * (0.65 + rnd()*0.7);
-      const rim = a === filas || b === 0 || b === cols;
-      const col = rim ? [1.0, 0.24 + 0.1*k, 0.3 + 0.08*k] : [Math.min(1, 0.12 + 0.86*sombra), 0.004 + 0.03*sombra, 0.018 + 0.07*sombra];
-      punto(S(s,v), col, rim ? 0.046 : 0.058);
+      const mez = (a,b,t) => a.map((x,n) => lerp(x, b[n], clamp(t,0,1)));
+      let col = mez(mez([0.26,0.0,0.11], [0.8,0.02,0.22], s*1.7-0.25), mez([0.95,0.17,0.38], [1.0,0.56,0.58], k), Math.pow(s,2.4)*(0.35+0.75*k));
+      const sombra = (0.42 + 0.72*Math.pow(d,1.3)) * (0.24 + 0.76*s) * tono * (0.93 + rnd()*0.14) * (1 + 0.13*Math.sin(v*34+i)*s);
+      col = col.map(x => Math.min(1, x*sombra));
+      if (a === filas) col = mez(col, [1.0,0.72,0.72], 0.2 + 0.3*k);
+      punto(S(s,v), col, 0.058);
     }
   }
 }
 
+/* corazón en espiral */
+for (let i = 0; i < 620; i++) {
+  const h = i/620, a = i*0.42, rr = 0.025 + 0.17*(1-h*0.55)*(0.55 + 0.45*((a/6.283)%1));
+  const luzc = 0.45 + 0.55*((a/6.283)%1);
+  punto([Math.sin(a)*rr, 0.82 + h*0.46, Math.cos(a)*rr], [0.78*luzc, 0.02*luzc, 0.22*luzc], 0.055);
+}
+/* gotas de rocío sobre los pétalos */
+{ const sup = pts.filter(p => p.p[1] > 0.9 && Math.hypot(p.p[0], p.p[2]) > 0.45);
+  for (let i = 0; i < 38; i++) { const o = sup[Math.floor(rnd()*sup.length)]; punto(add(o.p, [0, 0.025, 0]), [1.0, 0.95, 1.0], 0.038); } }
+
 /* verdes */
-const verde = (s) => [0.01 + 0.2*s*s, 0.16 + 0.78*s, 0.07 + 0.34*s];
+const verde = (s) => [0.03 + 0.32*s*s, 0.17 + 0.58*s, 0.12 + 0.27*s];
 const bez = (a,b,c,t) => add(add(mul(a,(1-t)*(1-t)), mul(b,2*t*(1-t))), mul(c,t*t));
 function tubo(a,b,c,rad,n,lados,brillo=1) {
   for (let i = 0; i <= n; i++) {
@@ -197,11 +212,11 @@ function tubo(a,b,c,rad,n,lados,brillo=1) {
     }
   }
 }
-const tallo = [[0.02,-2.55,0], [0.22,-1.0,0.04], [0,0.72,0]];
+const tallo = [[0.02,-2.15,0], [0.2,-0.85,0.04], [0,0.72,0]];
 tubo(...tallo, 0.058, 105, 9);
 
 /* espinas */
-for (const [t,q] of [[0.2,1.6],[0.37,-1.7],[0.55,1.2],[0.73,-1.3]]) {
+for (const [t,q] of [[0.45,1.6],[0.55,-1.7],[0.66,1.2],[0.78,-1.3]]) {
   const p = bez(...tallo,t);
   for (let i = 0; i < 14; i++) {
     const f = i/13;
@@ -229,7 +244,7 @@ function hoja(base, dir, largo, ancho, caida, dientes) {
       const nervio = Math.abs(v) < 0.09 || Math.abs(((s*6 - Math.abs(v)*1.6) % 1 + 1) % 1) < 0.13;
       const filo = b === 0 || b === cols;
       const sh = (0.12 + 0.55*luz(S,S,clamp(s,0.03,0.97),v*0.95+0.02)) * (nervio ? 1.45 : 1) + (filo ? 0.3 : 0);
-      punto(S(s,v), verde(Math.min(1,sh)), 0.05);
+      punto(S(s,v), verde(Math.min(1,sh)), 0.058);
     }
   }
 }
@@ -238,19 +253,51 @@ function rama(t, x, y, z, largo, ancho) {
   tubo(a, add(a,[x*0.15,0.1,z*0.15]), b, 0.022, 12, 5, 0.9);
   hoja(b, [x,y,z], largo, ancho, 0.34, true);
 }
-rama(0.45, -1, 0.28, 0.3, 1.02, 0.34);
-rama(0.57,  1, 0.42, 0.05, 0.95, 0.31);
-rama(0.24,  0.8, 0.15, 0.6, 0.78, 0.26);
+rama(0.5, -1, 0.28, 0.3, 1.02, 0.34);
+rama(0.62,  1, 0.42, 0.05, 0.95, 0.31);
+rama(0.44,  0.8, 0.15, 0.6, 0.78, 0.26);
 for (let i = 0; i < 6; i++) {
   const q = i/6*Math.PI*2 + 0.4;
   hoja([Math.sin(q)*0.07, 0.68, Math.cos(q)*0.07], [Math.sin(q), 0.05, Math.cos(q)], 0.72, 0.11, 0.5, false);
 }
 tubo([0,0.52,0],[0,0.66,0],[0,0.78,0], 0.13, 6, 16);
 
-/* letras sueltas que flotan */
-for (let i = 0; i < 260; i++) {
-  const q = rnd()*Math.PI*2, r = 0.35 + rnd()*1.05;
-  punto([Math.sin(q)*r, 0.5 + rnd()*1.0, Math.cos(q)*r], [1.0, 0.16, 0.28], 0.036 + rnd()*0.02, 1);
+/* jarrón de porcelana con una enredadera dorada */
+const PERFIL = [[0,0.3],[0.12,0.47],[0.38,0.58],[0.65,0.41],[0.83,0.24],[1,0.36]];
+const radio = t => { let i = 1; while (i < PERFIL.length-1 && PERFIL[i][0] < t) i++; const [a,ra] = PERFIL[i-1], [b,rb] = PERFIL[i]; return lerp(ra, rb, smooth((t-a)/(b-a))); };
+for (let a = 0; a <= 30; a++) {
+  const t = a/30, rr = radio(t), n = Math.ceil(2*Math.PI*rr/0.042);
+  for (let b = 0; b < n; b++) {
+    const q = (b + (a%2)*0.5)/n*Math.PI*2;
+    const sh = 0.62 + 0.45*(Math.sin(q)*LUZ[0] + Math.cos(q)*LUZ[2]) + 0.3*Math.pow(Math.max(0, Math.cos(q+0.7)), 14);
+    const oro = a === 0 || a >= 29 || a === 25 || Math.abs(t - 0.4 - 0.09*Math.sin(q*6)) < 0.025;
+    const col = (oro ? [1.2,0.9,0.42] : [0.86,0.81,0.95]).map(x => Math.min(1, x*sh));
+    punto([Math.sin(q)*rr, -2.28 + t*1.03, Math.cos(q)*rr], col, 0.064);
+  }
+}
+/* círculos de luz y pétalos caídos */
+for (const [rr,col] of [[0.45,[0.55,0.32,0.6]], [0.7,[0.45,0.27,0.55]], [0.95,[0.55,0.32,0.6]], [1.2,[1.0,0.76,0.4]]]) {
+  const n = Math.ceil(2*Math.PI*rr/0.055);
+  for (let b = 0; b < n; b++) { const q = b/n*Math.PI*2; punto([Math.sin(q)*rr, -2.32, Math.cos(q)*rr], col, 0.044); }
+}
+for (const [q,rr,g] of [[0.5,0.84,1], [2.3,1.0,-0.6], [-1.1,0.8,2.4], [-0.3,1.06,0.2]]) {
+  for (let i = 0; i <= 8; i++) for (let j = 0; j <= 6; j++) {
+    const u = i/8, v = j/3-1, w = 0.13*Math.sin(Math.PI*(0.1+u*0.8))*v, l = (u-0.5)*0.3;
+    punto([Math.sin(q)*rr + Math.cos(g)*l - Math.sin(g)*w, -2.29 + v*v*0.05, Math.cos(q)*rr + Math.sin(g)*l + Math.cos(g)*w], [0.7+0.3*u, 0.08+0.38*u, 0.25+0.32*u], 0.045);
+  }
+}
+/* luciérnagas que suben y pétalos que caen */
+for (let i = 0; i < 240; i++) {
+  const q = rnd()*Math.PI*2, rr = 0.35 + rnd()*1.2, cae = i%3 === 0;
+  punto([Math.sin(q)*rr, (cae ? 1.2 : -1.4) + rnd()*1.4, Math.cos(q)*rr], cae ? [1.0,0.45,0.62] : [1.0,0.8,0.42], (cae ? 0.06 : 0.028) + rnd()*0.02, cae ? 2 : 1);
+}
+
+/* dos mariposas */
+for (let m = 0; m < 2; m++) for (let i = 0; i < 170; i++) {
+  const a = rnd()*Math.PI*2, f = Math.sqrt(rnd()), lado = i%2 ? 1 : -1, alta = i%5 > 1;
+  const x = lado*(0.02 + (alta ? 0.13 : 0.09)*(1 + Math.cos(a)*f)), z = (alta ? -0.07 : 0.09) + Math.sin(a)*f*(alta ? 0.11 : 0.075);
+  const col = f > 0.82 ? [1.0,0.92,0.85] : (m ? [0.62,0.55,1.0] : [1.0,0.7,0.3]);
+  punto([x, m, z], col, 0.038, 3);
 }
 
 /* ---------- orden de construcción: de abajo hacia arriba ---------- */
@@ -286,19 +333,27 @@ attribute vec2 aIni;
 attribute vec4 aInfo; // salida, letra, tamaño, flota
 uniform float uT, uAmb, uVuelo, uYaw, uPitch, uEscala, uDpr;
 uniform vec2 uRes, uCentro, uFrase;
-varying vec3 vCol; varying float vLetra;
+varying vec3 vCol; varying float vLetra, vSolido;
 void main(){
   vec3 p = aPos;
   float flota = aInfo.w, edad = uT - aInfo.x, fade = 1.0;
-  if (flota > 0.5) {
+  if (flota > 0.5 && flota < 2.5) {
     float ciclo = fract(edad / 5.0);
-    p.y += ciclo * 0.9;
+    p.y += flota > 1.5 ? -ciclo * 1.6 : ciclo * 0.9;
     p.x += sin(ciclo*5.0 + aRnd.x*6.3) * 0.16;
     fade = sin(ciclo * 3.14159) * 0.9;
   }
+  if (flota > 2.5) {   // mariposas: aletean y rodean la rosa
+    float m = aPos.y, ang = uT*(0.55 - 0.13*m) + m*3.4;
+    float alas = 0.25 + 0.85*sin(uT*11.0 + m*2.0);
+    vec3 c = vec3(sin(ang)*(1.25 + 0.2*m), 0.55 - 1.0*m + 0.3*sin(ang*2.3), cos(ang)*(1.25 + 0.2*m));
+    vec3 frente = vec3(cos(ang), 0.0, -sin(ang)), costado = vec3(sin(ang), 0.0, cos(ang));
+    p = c + costado*aPos.x*cos(alas) + vec3(0.0, abs(aPos.x)*sin(alas), 0.0) - frente*aPos.z;
+    fade = smoothstep(0.0, 1.5, edad);
+  }
   float cy = cos(uYaw), sy = sin(uYaw);
   p = vec3(p.x*cy + p.z*sy, p.y, -p.x*sy + p.z*cy);
-  p.y -= 0.6;
+  p.y += 0.55;
   float cp = cos(uPitch), sp = sin(uPitch);
   p = vec3(p.x, p.y*cp - p.z*sp, p.y*sp + p.z*cp);
   float persp = 8.0 / (8.0 - p.z);
@@ -307,7 +362,7 @@ void main(){
   float z = -p.z * 0.2;
 
   bool suelta = flota > 0.5;
-  bool enNube = !suelta && aRnd.y < 0.16;
+  bool enNube = !suelta && aRnd.y < 0.048;
   float rompe = 1.3 * clamp((aIni.x - uFrase.x) / uFrase.y, 0.0, 1.0);
   float nace = suelta ? aInfo.x : rompe;
   float q = suelta ? 1.0 : clamp(edad / uVuelo, 0.0, 1.0);
@@ -325,16 +380,16 @@ void main(){
     vec2 c2 = meta + vec2((aRnd.z-0.5)*90.0, 60.0 + aRnd.y*110.0);
     float e = q*q*(3.0 - 2.0*q), m = 1.0 - e;
     pos = m*m*m*p0 + 3.0*m*m*e*c1 + 3.0*m*e*e*c2 + e*e*e*meta;
-    float suelto = mix(6.0, h2 > 0.9 ? 16.0 + h1*9.0 : 7.0 + h1*5.0, b);
+    float suelto = enNube ? mix(5.0, fract(aRnd.x*61.3 + aRnd.z*29.7) > 0.82 ? 16.0 + h1*7.0 : 7.0 + h1*4.0, b) : 3.6 + h1*1.8;
     tam = mix(suelto, tam, smoothstep(0.0, 0.7, q));
-    if (!enNube) tam *= max(1.0 - clamp((uT - rompe) / 1.2, 0.0, 1.0), clamp((edad + 0.35) / 0.35, 0.0, 1.0));
-    vec3 enAire = mix(vec3(1.0, 0.82, 0.86), vec3(0.95, 0.16, 0.3) * (0.4 + h2*0.75), b);
+    if (!enNube) tam *= max(1.0 - clamp((uT - rompe) / 0.55, 0.0, 1.0), clamp((edad + 0.35) / 0.35, 0.0, 1.0));
+    vec3 enAire = mix(vec3(1.0, 0.82, 0.86), vec3(0.95, 0.16, 0.3) * (0.4 + fract(h2*7.0)*0.75), b);
     col = mix(enAire, aCol, smoothstep(0.2, 0.95, q));
     z = mix(-0.9 + h1*0.1, z, smoothstep(0.75, 1.0, q));
   } else if (!suelta) {
     float destello = max(0.0, 1.0 - (edad - uVuelo)*2.5);
     col += destello * vec3(0.18);
-    col *= 1.0 + 0.16 * sin(uT*1.7 + aPos.y*5.0 + aRnd.x*6.3);
+    col *= 1.0 + 0.07 * sin(uT*1.7 + aPos.y*5.0 + aRnd.x*6.3);
   }
   bool visible = uT >= 0.0 && uT >= nace;
   if (uT < 0.0 && suelta) {   // letras tenues mientras se lee
@@ -349,12 +404,19 @@ void main(){
     gl_PointSize = tam * uDpr * 1.12;
   }
   vCol = col * fade; vLetra = aInfo.y;
+  vSolido = flota > 2.5 ? 0.95*fade : (suelta ? 0.0 : smoothstep(0.8, 1.0, q));
+  if (uT < 0.0) vSolido = 0.0;
+  if (!suelta && aCol.z > 0.97 && q >= 1.0) vCol *= 0.7 + 0.7*pow(max(0.0, sin(uT*2.2 + aRnd.x*40.0)), 8.0);
 }`, `
 precision mediump float;
 uniform sampler2D uAtlas;
-varying vec3 vCol; varying float vLetra;
+varying vec3 vCol; varying float vLetra, vSolido;
 void main(){
   float a = texture2D(uAtlas, vec2((floor(vLetra+0.5) + gl_PointCoord.x)/16.0, gl_PointCoord.y), -0.4).a;
+  if (length(gl_PointCoord - 0.5) < 0.48*vSolido) {
+    gl_FragColor = vec4(vCol * mix(0.9, 1.16, smoothstep(0.2, 0.6, a)) * (1.08 - 0.5*length(gl_PointCoord - vec2(0.4,0.35)))*1.04, 1.0);
+    return;
+  }
   if (a < 0.22) discard;
   a = min(1.0, a*1.35);
   gl_FragColor = vec4(vCol*a, a);
@@ -376,7 +438,7 @@ void main(){
   vec3 b = texture2D(uB,v).rgb;
   float d = length((v-uC)*uAsp);
   vec3 fondo = vec3(0.02,0.008,0.028) + vec3(0.09,0.004,0.035)*uLuz*exp(-d*d*9.0);
-  gl_FragColor = vec4(fondo + c + b*0.55, 1.0);
+  gl_FragColor = vec4(fondo + c + b*0.22, 1.0);
 }`);
 
 const atlas = document.createElement('canvas');
@@ -436,7 +498,7 @@ canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 /* ---------- encuadre ---------- */
 let W, H, dpr, escala, centro, escena, b1, b2;
-const PITCH = 0.62;
+const PITCH = 0.42, PIV = -0.55;
 function encuadre() {
   W = canvas.clientWidth; H = canvas.clientHeight;
   dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(4e6/(W*H)));
@@ -447,7 +509,7 @@ function encuadre() {
   const c = Math.cos(PITCH), s = Math.sin(PITCH);
   for (const p of pts) {
     if (p.drift) continue;
-    const y = p.p[1]-0.6, ny = y*c - p.p[2]*s, nz = y*s + p.p[2]*c, k = 8/(8-nz);
+    const y = p.p[1]-PIV, ny = y*c - p.p[2]*s, nz = y*s + p.p[2]*c, k = 8/(8-nz);
     x0 = Math.max(x0, Math.abs(p.p[0]*k)); y0 = Math.min(y0, -ny*k); y1 = Math.max(y1, -ny*k);
   }
   const arriba = lado ? 18 : Math.max(H*0.06, 36), abajo = lado ? H - 14 : H - $('final').offsetHeight - 22;
@@ -634,21 +696,30 @@ document.addEventListener('visibilitychange', () => {
 document.addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') ac.resume(); });
 
 /* ---------- interacción ---------- */
-let inicio = null, giro = 0, vel = 0, arrastre = null, temporizadores = [];
-canvas.addEventListener('pointerdown', e => { arrastre = e.clientX; vel = 0; canvas.setPointerCapture(e.pointerId); });
+let inicio = null, giro = 0, vel = 0, inclina = 0, velY = 0, zoom = 1, temporizadores = [];
+const dedos = new Map();
+const separa = () => { const [a,b] = [...dedos.values()]; return Math.hypot(a[0]-b[0], a[1]-b[1]); };
+const acerca = f => zoom = clamp(zoom*f, 0.7, 2.4);
+canvas.addEventListener('pointerdown', e => { dedos.set(e.pointerId, [e.clientX, e.clientY]); vel = velY = 0; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => {
-  if (arrastre === null) return;
-  vel = (e.clientX - arrastre)*0.009; giro += vel; arrastre = e.clientX;
+  const a = dedos.get(e.pointerId); if (!a) return;
+  const antes = dedos.size === 2 ? separa() : 0;
+  if (dedos.size === 1) { vel = (e.clientX-a[0])*0.009; velY = (e.clientY-a[1])*0.007; giro += vel; inclina += velY; }
+  dedos.set(e.pointerId, [e.clientX, e.clientY]);
+  if (antes) acerca(separa()/antes);
 });
-canvas.addEventListener('pointerup', () => arrastre = null);
-canvas.addEventListener('pointercancel', () => arrastre = null);
+for (const ev of ['pointerup','pointercancel']) canvas.addEventListener(ev, e => dedos.delete(e.pointerId));
+canvas.addEventListener('wheel', e => { e.preventDefault(); acerca(Math.exp(-e.deltaY*0.001)); }, {passive:false});
 
 const PARRAFOS = [
-  'No quería dejar que terminara el año sin dedicarte unas palabras. Quizás llevamos un tiempo sin hablar como antes y la distancia ha ido cambiando muchas cosas, pero hay sentimientos y recuerdos que siguen ocupando un lugar especial, y tú eres parte de ellos.',
-  'A veces pienso en todo lo que hemos vivido desde que nuestros caminos se cruzaron. Las conversaciones, las risas, las ocurrencias y tantos pequeños momentos que hicieron de nuestra historia algo tan bonito. Me quedo con mucho cariño de todo aquello y, especialmente, con esa forma tan tuya de hacerme sonreír.',
-  'No sé cómo han sido tus días últimamente, pero espero, de corazón, que estés bien. Que esta nueva etapa te esté tratando bonito, que encuentres fuerzas cuando las cosas se compliquen y que nunca te rindas con tus sueños. Cuídate mucho, disfruta de las pequeñas cosas y no permitas que las dificultades apaguen esa luz tan tuya. Aunque a veces no sepa de ti, sigo deseando que seas feliz.',
-  'No voy a negar que extraño cómo eran las cosas antes. Me gustaría que la distancia no hubiera cambiado tanto nuestra manera de estar presentes el uno para el otro. Pero, a pesar de todo, no quiero que el silencio le quite valor a lo bonito que hemos compartido. Todavía hay mucho cariño en mí y, si algo tengo claro, es que me alegra haberte encontrado.',
-  'Hay algo especialmente bonito en ver crecer a alguien. Deseo que la vida te regale luz, nuevas oportunidades y la fuerza necesaria para seguir adelante, incluso cuando las estaciones no sean tan amables.',
+  'No quería dejar que terminara el año sin dedicarte unas palabras. Sé que las cosas han cambiado, que ya no hablamos con la misma frecuencia y que la distancia ha ido ocupando espacios que antes compartíamos.',
+  'Aun así, no quería cerrar este año sin recordarte lo importante que sigues siendo para mí.',
+  'A veces pienso en todo lo que hemos vivido desde que nuestros caminos se cruzaron. Guardo con mucho cariño nuestras conversaciones, las risas, las ocurrencias y tantos momentos que hicieron de nuestra historia algo tan bonito. Me alegra haberte encontrado y haber compartido tanto contigo.',
+  'Espero, de corazón, que estés bien. Que esta nueva etapa te regale cosas bonitas, que tengas fuerzas para afrontar los días difíciles y que nunca dejes de perseguir tus sueños.',
+  'Cuídate mucho y no permitas que las dificultades apaguen esa luz tan tuya. Aunque a veces no sepa de ti, siempre deseo que seas feliz.',
+  'No voy a negar que me duele ver en lo que nos hemos convertido. Extraño cómo eran las cosas antes y me gustaría que esto mejorara, que pudiéramos recuperar esa cercanía que poco a poco hemos ido perdiendo.',
+  'Sé que no depende solamente de quererlo, sino del esfuerzo de ambos. Tengo mucho amor para darte, pero necesito que tengas las manos libres para recibirlo.',
+  'Hay deseos que a veces merecen algo más que palabras, y por eso quise prepararte este pequeño detalle. Espero que te guste y que, cuando lo descubras, recuerdes que incluso desde lejos hay alguien que sigue deseándote cosas bonitas.',
   'Y antes de terminar, hay algo más que quiero regalarte...',
 ];
 const texto = $('texto'), seguir = $('seguir'), puntos = $('puntos'), fr = $('frase');
@@ -713,7 +784,7 @@ function estallar() {
     fr.className = 'roto'; vibrar(350);
     luego(0.9, () => canvas.classList.remove('sismo'));
     musicaA(MUSICA_ALTA*0.5, 3, 1.5); musicaA(MUSICA_ALTA, T_FIN + 2, 1.5);
-    inicio = performance.now(); giro = 0; vel = 0;
+    inicio = performance.now(); giro = vel = inclina = velY = 0; zoom = 1;
     sonar('estallido'); sonar('florecer', T_FIN);
     luego(1.4, () => $('bloom').classList.add('fuera'));
     luego(T_FIN + 0.2, () => $('final').classList.add('ver'));
@@ -762,7 +833,8 @@ function quad(prog, dest) {
 }
 function cuadro(ahora) {
   const t = inicio === null ? -1 : (ahora - inicio)/1000;
-  if (arrastre === null) { giro += vel; vel *= 0.93; }
+  if (!dedos.size) { giro += vel; vel *= 0.93; inclina += velY; velY *= 0.93; }
+  inclina = clamp(inclina, -1.9, 1.15);
   const vaiven = Math.sin(Math.max(0,t)*0.42)*0.38;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, escena.f);
@@ -780,8 +852,8 @@ function cuadro(ahora) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.uniform1i(u.uAtlas,0);
   gl.uniform1f(u.uT, t); gl.uniform1f(u.uAmb, ahora/1000); gl.uniform1f(u.uVuelo, VUELO);
-  gl.uniform1f(u.uYaw, giro + vaiven); gl.uniform1f(u.uPitch, PITCH);
-  gl.uniform1f(u.uEscala, escala); gl.uniform1f(u.uDpr, dpr);
+  gl.uniform1f(u.uYaw, giro + vaiven); gl.uniform1f(u.uPitch, PITCH + inclina);
+  gl.uniform1f(u.uEscala, escala*zoom); gl.uniform1f(u.uDpr, dpr);
   gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uCentro, centro[0], centro[1]);
   gl.uniform2f(u.uFrase, frase[0], frase[1]);
   gl.bindBuffer(gl.ARRAY_BUFFER, bufI);
@@ -804,7 +876,7 @@ function cuadro(ahora) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, escena.t);
   gl.uniform1i(mezcla.u.uT,0); gl.uniform1i(mezcla.u.uB,1);
   gl.uniform1f(mezcla.u.uLuz, smooth((t - T_ARMA - 1)/6));
-  gl.uniform2f(mezcla.u.uC, centro[0]/W, 1 - (centro[1] - 0.45*escala)/H);
+  gl.uniform2f(mezcla.u.uC, centro[0]/W, 1 - (centro[1] - 1.3*escala)/H);
   gl.uniform2f(mezcla.u.uAsp, W/H, 1);
   gl.drawArrays(gl.TRIANGLES,0,3);
   requestAnimationFrame(cuadro);
