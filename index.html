@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400&family=Orbitron:wght@500;800&family=Share+Tech+Mono&family=Great+Vibes&family=Dancing+Script:wght@500;700&family=Pinyon+Script&display=swap">
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-  html,body{height:100%;overflow:hidden;background:radial-gradient(ellipse 90% 55% at 50% 38%,#4a0d2c 0%,#1b0620 45%,#060209 100%) #060209;color:#dbf9ff;font-family:'Exo 2',system-ui,sans-serif}
+  html,body{height:100%;overflow:hidden;background:#050207;color:#dbf9ff;font-family:'Exo 2',system-ui,sans-serif}
   canvas{position:fixed;top:0;left:0;inset:0;width:100%;height:100%;display:block;touch-action:none}
   button{touch-action:manipulation;font-family:'Orbitron','Share Tech Mono',monospace;cursor:pointer}
   button:focus-visible{outline:2px solid #fff;outline-offset:4px}
@@ -54,21 +54,20 @@
 
 <style>
   #bloom{justify-content:center;pointer-events:none}
-  #frase{font-family:'Great Vibes',cursive;font-size:min(15vw,110px);white-space:nowrap;color:#ffdbe3;text-shadow:0 0 22px #ff2a58}
-  #frase span{display:inline-block}
+  #frase{position:static;width:auto;height:auto;display:block}
   #frase.escribe{animation:escribe 1.9s ease-in-out both}
   @keyframes escribe{from{clip-path:inset(-20% 100% -20% -5%)}to{clip-path:inset(-20% -5% -20% -5%)}}
   #frase.tiembla{animation:temblor .12s linear infinite}
   #frase.tiembla.fuerte{animation:temblor2 .09s linear infinite}
-  #frase.roto span{animation:sube 2.3s cubic-bezier(.45,0,.75,.7) var(--d) forwards}
-  @keyframes sube{to{transform:translate(var(--x),-85vh) rotate(var(--r)) scale(.35);opacity:0}}
+  #frase.roto{animation:rompe 1.3s linear forwards}
+  @keyframes rompe{from{clip-path:inset(-20% -5% -20% -5%)}to{clip-path:inset(-20% -5% -20% 105%)}}
   @media (prefers-reduced-motion:reduce){#frase.roto{visibility:hidden}}
   @keyframes temblor{0%,100%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
   @keyframes temblor2{0%,100%{transform:translate(0,0)}25%{transform:translate(4px,-2px) rotate(1deg)}50%{transform:translate(-4px,3px) rotate(-1deg)}75%{transform:translate(2px,3px)}}
   #c.sismo{animation:sismo .13s linear infinite}
   @keyframes sismo{0%,100%{transform:translate(0,0)}33%{transform:translate(5px,-4px)}66%{transform:translate(-5px,3px)}}
 </style>
-<div id="bloom" class="capa fuera"><div id="frase" aria-label="Even from afar"></div></div>
+<div id="bloom" class="capa fuera"><canvas id="frase" role="img" aria-label="Even from afar"></canvas></div>
 
 <style>
   #final{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 24px max(16px,env(safe-area-inset-bottom));text-align:center;opacity:0;visibility:hidden;transition:opacity 2s,visibility 2s}
@@ -78,10 +77,9 @@
   #final{gap:8px}
   #final #pista{font-family:'Exo 2',sans-serif;font-size:12px;opacity:.65;text-shadow:none}
   #tarjeta{display:flex;flex-direction:column;align-items:center;max-width:520px}
-  #final #tarjeta p{font-size:clamp(16px,4.3vw,21px);color:#fff3ee;text-shadow:0 2px 8px #000}
+  #final #tarjeta p{font-size:clamp(16px,4.2vw,21px);color:#fff3ee;text-shadow:0 2px 8px #000,0 0 6px #000}
   #final #firma{display:flex;align-items:center;justify-content:center;margin:0}
-  #jota{position:static;width:auto;height:62px;margin:-4px 0;filter:drop-shadow(0 0 6px rgba(255,196,80,.6))}
-  #final #pista{opacity:.6}
+  #jota{position:static;width:auto;height:60px;margin:-4px 0;filter:drop-shadow(0 0 6px rgba(255,196,80,.6))}
   @media (max-height:520px){#jota{height:46px}}
   #repetir{background:transparent;color:#ff9aab;border:1px solid rgba(255,70,105,.6);border-radius:999px;padding:8px 18px;font-size:10px;letter-spacing:.2em;text-transform:uppercase}
   #aviso{position:fixed;left:20px;right:20px;top:45%;text-align:center;display:none}
@@ -124,139 +122,462 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const canvas = $('c');
-const gl = canvas.getContext('webgl', {antialias:true, alpha:true});
+const gl = canvas.getContext('webgl', {antialias:false, alpha:false});
 if (!gl) { $('aviso').style.display = 'block'; $('inicio').style.display = 'none'; return; }
 
-/* ---------- la rosa de frases ---------- */
-const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-const T_FIN=11.4, PITCH=0.78, PIV=-0.35;
-const V=[], I=[], abiertos=[];
-function malla(S, B, base, kind, delay, ns, nv) {
-  const o=V.length/17, fase=Math.random()*6.3;
-  for (let a=0;a<=ns;a++) for (let b=0;b<=nv;b++) {
-    const s=a/ns, v=b/nv*2-1, p=S(s,v);
-    const d=S(Math.min(1,s+.02),v).map((x,i)=>x-S(Math.max(0,s-.02),v)[i]);
-    const e=S(s,Math.min(1,v+.04)).map((x,i)=>x-S(s,Math.max(-1,v-.04))[i]);
-    const n=[d[1]*e[2]-d[2]*e[1], d[2]*e[0]-d[0]*e[2], d[0]*e[1]-d[1]*e[0]], l=Math.hypot(...n)||1;
-    V.push(...p, ...B(s,v), ...n.map(x=>x/l), ...base, v, s, delay, kind, fase);
-    abiertos.push(p);
-    if (a<ns && b<nv) { const k=o+a*(nv+1)+b; I.push(k,k+1,k+nv+1, k+1,k+nv+2,k+nv+1); }
-  }
+/* ---------- geometría de la rosa ---------- */
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const lerp = (a,b,t) => a + (b-a)*t;
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+const smooth = t => { t = clamp(t,0,1); return t*t*(3-2*t); };
+const add = (a,b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const mul = (a,s) => [a[0]*s, a[1]*s, a[2]*s];
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+const LUZ = norm([-0.45, 0.8, 0.55]);
+
+const AMOR=['amor','mi cielo','mi vida','cariño','corazón','tesoro','mi reina','princesa','bonita','hermosa','mi luz','mi sol','mi luna','estrella','dulzura','encanto','querida','preciosa','mi flor','mi niña','cielito','amorcito','mi todo','alegría','ilusión','primavera','te quiero','te adoro','te extraño','mi paz'];
+const SEC=[...(AMOR.join('♥')+'♥').replace(/ /g,'·')], GLIFOS=[...new Set(SEC)];
+const crece=p=>[p[0]*1.22, 0.72+(p[1]-0.72)*1.15, p[2]*1.22];
+const pts = [];
+function punto(p, col, size, drift = 0) {
+  pts.push({p, col, size, drift, letter: GLIFOS.indexOf(SEC[pts.length % SEC.length])});
 }
-/* pétalos grandes: cantidad, largo, ancho, apertura, rizo, radio */
-[[4,.62,.75,.10,-.5,.03],[5,.82,1.0,.28,-.25,.08],[6,1.05,1.3,.58,.25,.13],[7,1.32,1.65,.95,.55,.17],[8,1.55,1.8,1.3,.65,.2]]
-.forEach(([n,L,A,ap,rizo,r0],r) => {
-  for (let j=0;j<n;j++) {
-    const th=j/n*Math.PI*2 + r*0.9, y0=-r*.035;
-    const forma=(ang,riz)=>(s,v)=>{
-      const u=s*(1-.26*Math.pow(Math.abs(v),3)-.05*Math.exp(-v*v/.02));
-      let rr=r0, y=y0;
-      for (let k=0;k<12;k++) { const q=(k+.5)/12*u, f=ang*(.55+.45*q)+riz*q*q*q*q*1.6; rr+=Math.sin(f)*L*u/12; y+=Math.cos(f)*L*u/12; }
-      const w=A/2*(.16+.84*Math.sin(Math.min(u/.72,1)*Math.PI/2));
-      const t=th+v*Math.min(1.25, w/(rr+.22));
-      y+=.045*Math.sin(v*7+j*2)*u*u*u;
-      return [rr*Math.sin(t), y, rr*Math.cos(t)];
-    };
-    malla(forma(ap,rizo), forma(ap*.15,-.25), [Math.sin(th)*r0,y0,Math.cos(th)*r0], .68+r*.08, 2.2+r*1.2+j*.12, 16, 12);
+const luz = (fu, fv, a, b) => {
+  const e = 0.012;
+  const n = norm(cross(sub(fu(a+e,b), fu(a-e,b)), sub(fv(a,b+e), fv(a,b-e))));
+  return Math.abs(n[0]*LUZ[0] + n[1]*LUZ[1] + n[2]*LUZ[2]);
+};
+
+/* pétalos: de dentro (cerrados) hacia fuera (abiertos) */
+const N = 27, PASO = 0.044;
+for (let i = 0; i < N; i++) {
+  const k = i / (N-1);
+  const th0 = i * 2.39996;
+  const L = lerp(0.86, 1.25, k);
+  const ancho = lerp(2.1, 0.92, Math.pow(k,0.7));
+  const p0 = lerp(0.85, 1.55, k), p1 = lerp(0.0, 0.6, Math.pow(k,1.3)), p2 = lerp(-0.5, 2.0, Math.pow(k,2.2));
+  const r0 = lerp(0.015, 0.13, k), y0 = lerp(0.1, -0.08, k);
+  const M = 40, R = [r0], Y = [y0];
+  for (let j = 1; j <= M; j++) {
+    const u = (j-0.5)/M;
+    const phi = u < 0.5 ? lerp(p0, p1, smooth(u*2)) : lerp(p1, p2, Math.pow(clamp((u-0.5)*2,0,1), 2.2));
+    R.push(R[j-1] + Math.sin(phi)*L/M);
+    Y.push(Y[j-1] + Math.cos(phi)*L/M);
   }
-});
-const tallo=s=>[.18*Math.sin(s*Math.PI), lerp(-2.1,.02,s), 0];
-const tubo=(s,v)=>{ const c=tallo(s), a=v*Math.PI; return [c[0]+.065*Math.cos(a), c[1], c[2]+.065*Math.sin(a)]; };
-malla(tubo,tubo,tallo(0),2,.2,30,10);
-for (const [t,q,L] of [[.4,-1.4,1.05],[.56,1.7,.95]]) {
-  const b=tallo(t);
-  const h=(s,v)=>{ const w=.33*Math.sin(Math.PI*Math.min(.999,Math.pow(s,.75))), x=s*L;
-    return [b[0]+Math.sin(q)*x+Math.cos(q)*v*w, b[1]+.55*s-.3*s*s+Math.abs(v)*w*.35, b[2]+Math.cos(q)*x-Math.sin(q)*v*w]; };
-  malla(h,h,b,2,1.3,16,10);
+  const tabla = (T,u) => { const x = clamp(u,0,1)*M, j = Math.min(M-1, Math.floor(x)); return lerp(T[j], T[j+1], x-j); };
+  const medio = u => ancho * (0.3 + 0.7*Math.sin(Math.min(u/0.72,1)*Math.PI/2));
+  const borde = v => 1 - 0.27*Math.pow(Math.abs(v),2.6) - 0.045*Math.exp(-v*v/0.012);
+  const S = (s,v) => {
+    const u = s * borde(v);
+    const th = th0 + v*medio(u);
+    const r = tabla(R,u) * (1 + lerp(0.2,0.05,k)*v*u) * (1 + 0.035*Math.sin(v*6+i)*u*u);
+    const y = tabla(Y,u) + 0.035*Math.sin(v*8+i*2)*u*u*u;
+    return [r*Math.sin(th), 0.72 + y, r*Math.cos(th)];
+  };
+  const tono = 0.85 + rnd()*0.25;
+  const filas = Math.ceil(L/PASO);
+  for (let a = 1; a <= filas; a++) {
+    const s = a/filas, u = s*0.9;
+    const cols = Math.max(4, Math.ceil(2*medio(u)*Math.max(0.05, tabla(R,u))/PASO));
+    for (let b = 0; b <= cols; b++) {
+      const v = clamp(b/cols*2 - 1, -1, 1);
+      const d = luz(S, S, s, v);
+      const mez = (a,b,t) => a.map((x,n) => lerp(x, b[n], clamp(t,0,1)));
+      let col = mez(mez([0.26,0.0,0.11], [0.8,0.02,0.22], s*1.7-0.25), mez([0.95,0.17,0.38], [1.0,0.56,0.58], k), Math.pow(s,2.4)*(0.35+0.75*k));
+      const sombra = (0.42 + 0.72*Math.pow(d,1.3)) * (0.24 + 0.76*s) * tono * (0.93 + rnd()*0.14) * (1 + 0.13*Math.sin(v*34+i)*s);
+      col = col.map(x => Math.min(1, x*sombra));
+      if (a === filas) col = mez(col, [1.0,0.72,0.72], 0.2 + 0.3*k);
+      punto(crece(S(s,v)), col, 0.074);
+    }
+  }
 }
 
-function programa(vs,fs) {
-  const p=gl.createProgram();
+/* corazón en espiral */
+for (let i = 0; i < 620; i++) {
+  const h = i/620, a = i*0.42, rr = 0.025 + 0.17*(1-h*0.55)*(0.55 + 0.45*((a/6.283)%1));
+  const luzc = 0.45 + 0.55*((a/6.283)%1);
+  punto(crece([Math.sin(a)*rr, 0.82 + h*0.46, Math.cos(a)*rr]), [0.78*luzc, 0.02*luzc, 0.22*luzc], 0.066);
+}
+/* gotas de rocío sobre los pétalos */
+{ const sup = pts.filter(p => p.p[1] > 0.9 && Math.hypot(p.p[0], p.p[2]) > 0.45);
+  for (let i = 0; i < 38; i++) { const o = sup[Math.floor(rnd()*sup.length)]; punto(add(o.p, [0, 0.025, 0]), [1.0, 0.95, 1.0], 0.038); } }
+
+{ const cab=pts.filter(p=>p.p[1]>0.8 && Math.hypot(p.p[0],p.p[2])>0.7);
+  for (let k=0;k<40;k++) { const i=Math.floor(rnd()*(cab.length-12)), r=[rnd(),rnd(),rnd()];
+    for (let j=0;j<(k<12?12:2);j++) { const o=cab[i+j]; pts.push({p:o.p,col:o.col,size:o.size,letter:o.letter,drift:4,r}); } } }
+/* verdes */
+const verde = (s) => [0.03 + 0.32*s*s, 0.17 + 0.58*s, 0.12 + 0.27*s];
+const bez = (a,b,c,t) => add(add(mul(a,(1-t)*(1-t)), mul(b,2*t*(1-t))), mul(c,t*t));
+function tubo(a,b,c,rad,n,lados,brillo=1) {
+  for (let i = 0; i <= n; i++) {
+    const t = i/n, p = bez(a,b,c,t);
+    const d = norm(sub(bez(a,b,c,Math.min(1,t+0.01)), bez(a,b,c,Math.max(0,t-0.01))));
+    const e1 = norm(cross(d, [0.3,0,1])), e2 = cross(d,e1);
+    for (let j = 0; j < lados; j++) {
+      const q = j/lados*Math.PI*2 + i*0.31;
+      const nrm = add(mul(e1,Math.cos(q)), mul(e2,Math.sin(q)));
+      const s = 0.2 + 0.7*Math.max(0, nrm[0]*LUZ[0]+nrm[1]*LUZ[1]+nrm[2]*LUZ[2]);
+      punto(add(p, mul(nrm,rad)), verde(s*brillo), 0.047);
+    }
+  }
+}
+const tallo = [[0.02,-2.15,0], [0.2,-0.85,0.04], [0,0.72,0]];
+tubo(...tallo, 0.058, 105, 9);
+
+/* espinas */
+for (const [t,q] of [[0.45,1.6],[0.55,-1.7],[0.66,1.2],[0.78,-1.3]]) {
+  const p = bez(...tallo,t);
+  for (let i = 0; i < 14; i++) {
+    const f = i/13;
+    punto(add(p, [Math.sin(q)*(0.06+f*0.12), f*0.07 + (rnd()-0.5)*0.04*(1-f), Math.cos(q)*(0.06+f*0.12)]), verde(0.5+0.4*f), 0.036);
+  }
+}
+
+/* hojas y sépalos */
+function hoja(base, dir, largo, ancho, caida, dientes) {
+  const d = norm(dir), lado = norm(cross(d,[0,1,0])), arriba = cross(lado,d);
+  const S = (s,v) => {
+    const w = ancho * Math.pow(Math.sin(Math.PI*Math.min(0.999, Math.pow(s,0.75))), 0.85) * (1 + (dientes ? 0.09*((s*11)%1 - 0.5) : 0));
+    let p = add(base, mul(d, s*largo));
+    p = add(p, mul(lado, v*w));
+    p = add(p, mul(arriba, Math.abs(v)*w*0.45));
+    p[1] += Math.sin(s*Math.PI*0.8)*0.16*largo - caida*s*s;
+    return p;
+  };
+  const filas = Math.ceil(largo/0.042);
+  for (let a = 0; a <= filas; a++) {
+    const s = a/filas;
+    const cols = Math.max(2, Math.ceil(2*ancho*Math.sin(Math.PI*Math.min(0.999,Math.pow(s,0.75)))/0.043));
+    for (let b = 0; b <= cols; b++) {
+      const v = (b/cols)*2 - 1;
+      const nervio = Math.abs(v) < 0.09 || Math.abs(((s*6 - Math.abs(v)*1.6) % 1 + 1) % 1) < 0.13;
+      const filo = b === 0 || b === cols;
+      const sh = (0.12 + 0.55*luz(S,S,clamp(s,0.03,0.97),v*0.95+0.02)) * (nervio ? 1.45 : 1) + (filo ? 0.3 : 0);
+      punto(S(s,v), verde(Math.min(1,sh)), 0.058);
+    }
+  }
+}
+function rama(t, x, y, z, largo, ancho) {
+  const a = bez(...tallo,t), b = add(a,[x*0.34, y*0.34+0.08, z*0.34]);
+  tubo(a, add(a,[x*0.15,0.1,z*0.15]), b, 0.022, 12, 5, 0.9);
+  hoja(b, [x,y,z], largo, ancho, 0.34, true);
+}
+rama(0.5, -1, 0.28, 0.3, 1.02, 0.34);
+rama(0.62,  1, 0.42, 0.05, 0.95, 0.31);
+rama(0.44,  0.8, 0.15, 0.6, 0.78, 0.26);
+for (let i = 0; i < 6; i++) {
+  const q = i/6*Math.PI*2 + 0.4;
+  hoja([Math.sin(q)*0.07, 0.68, Math.cos(q)*0.07], [Math.sin(q), 0.05, Math.cos(q)], 0.72, 0.11, 0.5, false);
+}
+tubo([0,0.52,0],[0,0.66,0],[0,0.78,0], 0.13, 6, 16);
+
+/* jarrón de porcelana con una enredadera dorada */
+const PERFIL = [[0,0.3],[0.12,0.47],[0.38,0.58],[0.65,0.41],[0.83,0.24],[1,0.36]];
+const radio = t => { let i = 1; while (i < PERFIL.length-1 && PERFIL[i][0] < t) i++; const [a,ra] = PERFIL[i-1], [b,rb] = PERFIL[i]; return lerp(ra, rb, smooth((t-a)/(b-a))); };
+for (let a = 0; a <= 30; a++) {
+  const t = a/30, rr = radio(t), n = Math.ceil(2*Math.PI*rr/0.042);
+  for (let b = 0; b < n; b++) {
+    const q = (b + (a%2)*0.5)/n*Math.PI*2;
+    const sh = 0.62 + 0.45*(Math.sin(q)*LUZ[0] + Math.cos(q)*LUZ[2]) + 0.3*Math.pow(Math.max(0, Math.cos(q+0.7)), 14);
+    const oro = a === 0 || a >= 29 || a === 25 || Math.abs(t - 0.4 - 0.09*Math.sin(q*6)) < 0.025;
+    const col = (oro ? [1.2,0.9,0.42] : [0.86,0.81,0.95]).map(x => Math.min(1, x*sh));
+    punto([Math.sin(q)*rr, -2.28 + t*1.03, Math.cos(q)*rr], col, 0.064);
+  }
+}
+/* círculos de luz y pétalos caídos */
+for (const [rr,col] of [[0.45,[0.55,0.32,0.6]], [0.7,[0.45,0.27,0.55]], [0.95,[0.55,0.32,0.6]], [1.2,[1.0,0.76,0.4]]]) {
+  const n = Math.ceil(2*Math.PI*rr/0.055);
+  for (let b = 0; b < n; b++) { const q = b/n*Math.PI*2; punto([Math.sin(q)*rr, -2.32, Math.cos(q)*rr], col, 0.044); }
+}
+for (const [q,rr,g] of [[0.5,0.84,1], [2.3,1.0,-0.6], [-1.1,0.8,2.4], [-0.3,1.06,0.2]]) {
+  for (let i = 0; i <= 8; i++) for (let j = 0; j <= 6; j++) {
+    const u = i/8, v = j/3-1, w = 0.13*Math.sin(Math.PI*(0.1+u*0.8))*v, l = (u-0.5)*0.3;
+    punto([Math.sin(q)*rr + Math.cos(g)*l - Math.sin(g)*w, -2.29 + v*v*0.05, Math.cos(q)*rr + Math.sin(g)*l + Math.cos(g)*w], [0.7+0.3*u, 0.08+0.38*u, 0.25+0.32*u], 0.045);
+  }
+}
+/* luciérnagas que suben y pétalos que caen */
+for (let i = 0; i < 240; i++) {
+  const q = rnd()*Math.PI*2, rr = 0.35 + rnd()*1.2, cae = i%3 === 0;
+  punto([Math.sin(q)*rr, (cae ? 1.2 : -1.4) + rnd()*1.4, Math.cos(q)*rr], cae ? [1.0,0.45,0.62] : [1.0,0.8,0.42], (cae ? 0.06 : 0.028) + rnd()*0.02, cae ? 2 : 1);
+}
+
+/* dos mariposas */
+for (let m = 0; m < 2; m++) for (let i = 0; i < 170; i++) {
+  const a = rnd()*Math.PI*2, f = Math.sqrt(rnd()), lado = i%2 ? 1 : -1, alta = i%5 > 1;
+  const x = lado*(0.02 + (alta ? 0.13 : 0.09)*(1 + Math.cos(a)*f)), z = (alta ? -0.07 : 0.09) + Math.sin(a)*f*(alta ? 0.11 : 0.075);
+  const col = f > 0.82 ? [1.0,0.92,0.85] : (m ? [0.62,0.55,1.0] : [1.0,0.7,0.3]);
+  punto([x, m, z], col, 0.038, 3);
+}
+
+/* ---------- orden de construcción: de abajo hacia arriba ---------- */
+const T_ARMA = 2.6, DUR = 7.0, VUELO = 1.8;
+const orden = pts.filter(p => !p.drift).sort((a,b) => a.p[1] - b.p[1]);
+orden.forEach((p,i) => p.t = T_ARMA + DUR*Math.pow(i/orden.length, 0.58) + rnd()*0.22);
+pts.forEach(p => { if (p.drift) p.t = T_ARMA + DUR + VUELO + (p.r ? p.r[2]*4 : rnd()*5); });
+const T_FIN = T_ARMA + DUR + VUELO;
+
+const NP = pts.length, STRIDE = 13, datos = new Float32Array(NP*STRIDE);
+pts.forEach((p,i) => datos.set([...p.p, ...p.col, p.t, p.letter, p.size, p.drift, ...(p.r || [rnd(), rnd(), rnd()])], i*STRIDE));
+
+/* ---------- WebGL ---------- */
+function programa(vs, fs) {
+  const p = gl.createProgram();
   for (const [tipo,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]) {
-    const s=gl.createShader(tipo); gl.shaderSource(s,src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+    const s = gl.createShader(tipo);
+    gl.shaderSource(s,src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
     gl.attachShader(p,s);
   }
-  gl.linkProgram(p); return p;
+  gl.bindAttribLocation(p, 0, 'aPos');
+  gl.linkProgram(p);
+  const u = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const nom = gl.getActiveUniform(p,i).name.replace('[0]',''); u[nom] = gl.getUniformLocation(p,nom); }
+  return {p, u};
 }
-const prog=programa(`
-attribute vec3 aPos,aBud,aNor,aBase,aInfo; attribute vec2 aUV;
-uniform float uT,uYaw,uPitch,uEscala; uniform vec2 uRes,uCentro,uMov;
-varying vec2 vTc,vE; varying float vL,vK;
+
+const flor = programa(`
+attribute vec3 aPos, aCol, aRnd;
+attribute vec2 aIni;
+attribute vec4 aInfo; // salida, letra, tamaño, flota
+uniform float uT, uAmb, uVuelo, uYaw, uPitch, uEscala, uDpr;
+uniform vec2 uRes, uCentro, uFrase, uMov;
+varying vec3 vCol; varying float vLetra, vSolido;
 void main(){
-  float nace=smoothstep(aInfo.x,aInfo.x+1.3,uT), abre=smoothstep(aInfo.x+.5,aInfo.x+2.6,uT);
-  vec3 p=mix(aBase, mix(aBud,aPos,abre), nace);
-  float punta=aUV.y*aUV.y*(aInfo.y<1.5?1.0:0.25), fuerza=length(uMov);
-  p.y+=punta*(0.03*sin(uT*1.5+aInfo.z) + uMov.y*0.45 + fuerza*0.22*sin(uT*11.0+aInfo.z+aUV.x*2.0));
-  p.x+=punta*uMov.x*0.5; p.z+=punta*fuerza*0.12*cos(uT*9.0+aInfo.z);
-  float cy=cos(uYaw), sy=sin(uYaw), cp=cos(uPitch), sp=sin(uPitch);
-  mat3 R=mat3(1.0,0.0,0.0, 0.0,cp,sp, 0.0,-sp,cp)*mat3(cy,0.0,-sy, 0.0,1.0,0.0, sy,0.0,cy);
-  p=R*(p-vec3(0.0,${PIV},0.0));
-  vec2 q=uCentro+vec2(p.x,-p.y)*(8.0/(8.0-p.z))*uEscala;
-  gl_Position=vec4(q.x/uRes.x*2.0-1.0, 1.0-q.y/uRes.y*2.0, -p.z*0.18, 1.0);
-  vL=abs(dot(R*aNor, normalize(vec3(-0.4,0.6,0.7))));
-  vTc=vec2(aUV.x*0.5+0.5+aInfo.z*0.37, 1.0-aUV.y); vE=aUV; vK=aInfo.y;
-}`,`
-precision mediump float; uniform sampler2D uTex;
-varying vec2 vTc,vE; varying float vL,vK;
+  vec3 p = aPos;
+  float flota = aInfo.w, edad = uT - aInfo.x, fade = 1.0;
+  if (flota > 0.5 && flota < 2.5) {
+    float ciclo = fract(edad / 5.0);
+    p.y += flota > 1.5 ? -ciclo * 1.6 : ciclo * 0.9;
+    p.x += sin(ciclo*5.0 + aRnd.x*6.3) * 0.16;
+    fade = sin(ciclo * 3.14159) * 0.9;
+  }
+  if (flota > 2.5 && flota < 3.5) {   // mariposas: aletean y rodean la rosa
+    float m = aPos.y, ang = uT*(0.55 - 0.13*m) + m*3.4;
+    float alas = 0.25 + 0.85*sin(uT*11.0 + m*2.0);
+    vec3 c = vec3(sin(ang)*(1.25 + 0.2*m), 0.55 - 1.0*m + 0.3*sin(ang*2.3), cos(ang)*(1.25 + 0.2*m));
+    vec3 frente = vec3(cos(ang), 0.0, -sin(ang)), costado = vec3(sin(ang), 0.0, cos(ang));
+    p = c + costado*aPos.x*cos(alas) + vec3(0.0, abs(aPos.x)*sin(alas), 0.0) - frente*aPos.z;
+    fade = smoothstep(0.0, 1.5, edad);
+  }
+  if (flota < 0.5 || flota > 3.5) {   // los pétalos se mecen y rebotan
+    float w = smoothstep(0.2, 1.7, length(aPos.xz)) * step(0.5, aPos.y);
+    p.y += w*(0.03*sin(uT*1.6 + aPos.x*2.0) + uMov.y*0.55 + length(uMov)*0.22*sin(uT*11.0 + aPos.x*3.0 + aPos.z*4.0));
+    p.x += w*uMov.x*0.5;
+  }
+  if (flota > 3.5) {   // pedazos que caen
+    float c = fract(edad/6.0);
+    p.y -= pow(c, 1.6)*3.3;
+    p.x += sin(c*9.0 + aRnd.x*6.3)*0.22*c + (aRnd.y - 0.5)*c;
+    p.z += cos(c*7.0 + aRnd.y*6.3)*0.2*c;
+    fade = smoothstep(0.0, 0.06, c) * (1.0 - smoothstep(0.75, 1.0, c));
+  }
+  float cy = cos(uYaw), sy = sin(uYaw);
+  p = vec3(p.x*cy + p.z*sy, p.y, -p.x*sy + p.z*cy);
+  p.y += 0.55;
+  float cp = cos(uPitch), sp = sin(uPitch);
+  p = vec3(p.x, p.y*cp - p.z*sp, p.y*sp + p.z*cp);
+  float persp = 8.0 / (8.0 - p.z);
+  vec2 meta = uCentro + vec2(p.x, -p.y) * persp * uEscala;   // px CSS, y hacia abajo
+  float tam = aInfo.z * persp * uEscala;
+  float z = -p.z * 0.2;
+
+  bool suelta = flota > 0.5;
+  bool enNube = !suelta && aRnd.y < 0.036;
+  float rompe = 1.3 * clamp((aIni.x - uFrase.x) / uFrase.y, 0.0, 1.0);
+  float nace = suelta ? aInfo.x : rompe;
+  float q = suelta ? 1.0 : clamp(edad / uVuelo, 0.0, 1.0);
+  vec2 pos = meta; vec3 col = aCol;
+  if (q < 1.0) {
+    vec2 ini = aIni;
+    float h1 = fract(aRnd.x*91.7 + aRnd.z*7.3), h2 = fract(aRnd.z*47.3 + aRnd.x*13.1);
+    float ang = h2*6.2832 + uT*0.24;
+    vec2 centro = uRes * vec2(0.5, 0.45);
+    vec2 nube = uRes*vec2(0.5, 0.23) + vec2(cos(ang)*uRes.x*0.5, sin(ang)*uRes.y*0.2) * pow(h1, 0.62) * (0.8 + 0.45*fract(aRnd.y*117.3));
+    float b = clamp((uT - rompe) / 1.7, 0.0, 1.0);
+    b = 1.0 - pow(1.0 - b, 3.0);
+    vec2 p0 = mix(ini, nube, b) + vec2(sin(b*6.28 + h2*6.28), cos(b*5.0 + h1*6.28) - 1.0) * 30.0 * sin(b*3.14159);
+    vec2 c1 = mix(p0, centro, 0.3) + vec2(-sin(ang), cos(ang)) * 70.0;
+    vec2 c2 = meta + vec2((aRnd.z-0.5)*90.0, -50.0 - aRnd.y*100.0);
+    float e = q*q*(3.0 - 2.0*q), m = 1.0 - e;
+    pos = m*m*m*p0 + 3.0*m*m*e*c1 + 3.0*m*e*e*c2 + e*e*e*meta;
+    float suelto = enNube ? mix(5.0, fract(aRnd.x*61.3 + aRnd.z*29.7) > 0.82 ? 16.0 + h1*7.0 : 7.0 + h1*4.0, b) : 3.6 + h1*1.8;
+    tam = mix(suelto, tam, smoothstep(0.0, 0.7, q));
+    if (!enNube) tam *= max(1.0 - clamp((uT - rompe) / 0.55, 0.0, 1.0), clamp((edad + 0.35) / 0.35, 0.0, 1.0));
+    vec3 enAire = mix(vec3(1.0, 0.82, 0.86), vec3(0.95, 0.16, 0.3) * (0.4 + fract(h2*7.0)*0.75), b);
+    col = mix(enAire, aCol, smoothstep(0.2, 0.95, q));
+    z = mix(-0.9 + h1*0.1, z, smoothstep(0.75, 1.0, q));
+  } else if (!suelta) {
+    float destello = max(0.0, 1.0 - (edad - uVuelo)*2.5);
+    col += destello * vec3(0.18);
+    col *= 1.0 + 0.07 * sin(uT*1.7 + aPos.y*5.0 + aRnd.x*6.3);
+  }
+  if (flota > 3.5) { tam *= 1.25*fade; col = aCol*1.4 + 0.08; fade = 1.0; }
+  bool visible = uT >= 0.0 && uT >= nace;
+  if (uT < 0.0 && suelta) {   // letras tenues mientras se lee
+    float ciclo = fract(uAmb/16.0 + aRnd.x);
+    pos = vec2(fract(aRnd.y*91.7 + aRnd.z*3.1)*uRes.x + sin(uAmb*0.5 + aRnd.z*6.3)*14.0, uRes.y*(1.05 - ciclo*1.1));
+    col = aCol * 0.24; fade = sin(ciclo*3.14159); tam = 7.0 + aRnd.z*6.0; z = 0.0;
+    visible = true;
+  }
+  if (!visible) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); gl_PointSize = 0.0; }
+  else {
+    gl_Position = vec4(pos.x/uRes.x*2.0 - 1.0, 1.0 - pos.y/uRes.y*2.0, z, 1.0);
+    gl_PointSize = tam * uDpr * 1.12;
+  }
+  vCol = col * fade; vLetra = aInfo.y;
+  vSolido = flota > 2.5 && flota < 3.5 ? 0.95*fade : (suelta ? 0.0 : smoothstep(0.8, 1.0, q));
+  if (uT < 0.0) vSolido = 0.0;
+  if (!suelta && aCol.z > 0.97 && q >= 1.0) vCol *= 0.7 + 0.7*pow(max(0.0, sin(uT*2.2 + aRnd.x*40.0)), 8.0);
+}`, `
+precision mediump float;
+uniform sampler2D uAtlas;
+varying vec3 vCol; varying float vLetra, vSolido;
 void main(){
-  vec3 c=texture2D(uTex,vTc,-0.6).rgb;
-  float borde=smoothstep(0.86,1.0,abs(vE.x))+smoothstep(0.93,1.0,vE.y);
-  if(vK>1.5) c=mix(vec3(0.03,0.22,0.13), vec3(0.6,0.95,0.6), smoothstep(0.65,0.95,c.g));
-  else c*=vK*(0.55+0.45*smoothstep(0.0,0.7,vE.y));
-  c*=0.62+0.55*vL;
-  c+=borde*(vK>1.5?vec3(0.1,0.3,0.15):vec3(0.5,0.25,0.32));
-  gl_FragColor=vec4(c,1.0);
+  float a = texture2D(uAtlas, (vec2(mod(floor(vLetra+0.5),8.0), floor((floor(vLetra+0.5)+0.5)/8.0)) + gl_PointCoord)/8.0, -0.6).a;
+  if (length(gl_PointCoord - 0.5) < 0.48*vSolido) {
+    gl_FragColor = vec4(mix(vCol*0.74, vCol*0.6 + vec3(0.5,0.38,0.42)*max(vCol.r, max(vCol.g, vCol.b)), smoothstep(0.2, 0.6, a)) * (1.08 - 0.5*length(gl_PointCoord - vec2(0.4,0.35)))*1.04, 1.0);
+    return;
+  }
+  if (a < 0.22) discard;
+  a = min(1.0, a*1.35);
+  gl_FragColor = vec4(vCol*a, a);
 }`);
-gl.useProgram(prog);
-const U=n=>gl.getUniformLocation(prog,n);
-const uni={}; ['uT','uYaw','uPitch','uEscala','uRes','uCentro','uMov'].forEach(n=>uni[n]=U(n));
-gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW);
-gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
-[['aPos',3,0],['aBud',3,3],['aNor',3,6],['aBase',3,9],['aUV',2,12],['aInfo',3,14]].forEach(([n,t,off])=>{
-  const a=gl.getAttribLocation(prog,n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,t,gl.FLOAT,false,68,off*4);
-});
 
-/* la piel de los pétalos: frases de amor diminutas */
-const FRASES=['te quiero','eres especial','pienso en ti','mi primavera','even from afar','te extraño','eres mi luz','siempre tú','con todo mi cariño','qué bonito coincidir'];
-const tex=gl.createTexture();
-function pintaPiel() {
-  const c=document.createElement('canvas'); c.width=c.height=1024; const g=c.getContext('2d');
-  const d=g.createLinearGradient(0,0,0,1024);
-  d.addColorStop(0,'#ff86ab'); d.addColorStop(.35,'#f0245f'); d.addColorStop(.75,'#b00638'); d.addColorStop(1,'#4d001c');
-  g.fillStyle=d; g.fillRect(0,0,1024,1024);
-  g.font='700 36px "Dancing Script", cursive'; g.fillStyle='rgba(255,232,238,.9)';
-  for (let f=0;f<26;f++) {
-    let t=''; for (let k=0;k<6;k++) t+=FRASES[(f*3+k)%FRASES.length]+' ♥ ';
-    const w=g.measureText(t).width, x=-(f*137%w);
-    g.fillText(t,x,34+f*40); g.fillText(t,x+w,34+f*40);
+const VS_Q = `attribute vec2 aPos; varying vec2 v; void main(){ v = aPos*0.5+0.5; gl_Position = vec4(aPos,0.0,1.0); }`;
+const desenfoque = programa(VS_Q, `
+precision mediump float; uniform sampler2D uT; uniform vec2 uD; varying vec2 v;
+void main(){
+  vec3 c = texture2D(uT,v).rgb*0.227;
+  c += (texture2D(uT,v+uD*1.385).rgb + texture2D(uT,v-uD*1.385).rgb)*0.316;
+  c += (texture2D(uT,v+uD*3.23).rgb + texture2D(uT,v-uD*3.23).rgb)*0.070;
+  gl_FragColor = vec4(c,1.0);
+}`);
+const mezcla = programa(VS_Q, `
+precision highp float; uniform sampler2D uT, uB; uniform float uLuz, uTm; uniform vec2 uC, uAsp; varying vec2 v;
+float azar(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+void main(){
+  vec3 c = texture2D(uT,v).rgb;
+  vec3 b = texture2D(uB,v).rgb;
+  vec2 p = v*uAsp;
+  float d = length((v-uC)*uAsp);
+  vec3 cielo = mix(vec3(0.62,0.27,0.30), vec3(0.27,0.09,0.33), smoothstep(0.28,0.58,v.y));
+  cielo = mix(cielo, vec3(0.03,0.04,0.17), smoothstep(0.55,1.0,v.y));
+  vec2 celda = floor(p*42.0);
+  float h = azar(celda);
+  cielo += step(0.965,h) * smoothstep(0.22,0.0,length(fract(p*42.0)-0.5)) * (0.6+0.4*sin(uTm*2.0+h*90.0)) * smoothstep(0.45,0.75,v.y);
+  vec2 l = p - vec2(0.17*uAsp.x, 0.87);
+  float luna = smoothstep(0.047,0.043,length(l)) * smoothstep(0.040,0.046,length(l-vec2(0.022,0.012)));
+  cielo += vec3(1.0,0.9,0.68)*luna + vec3(0.16,0.11,0.08)*exp(-dot(l,l)*70.0);
+  for (int i = 0; i < 3; i++) {
+    float n = float(i);
+    float y0 = 0.66 + 0.09*n + 0.045*sin(p.x*4.0 + uTm*0.3 + n*2.1) + 0.022*sin(p.x*9.0 - uTm*0.22);
+    float banda = exp(-pow((v.y - y0)*24.0, 2.0)) * (0.7 + 0.3*sin(p.x*13.0 + uTm*0.5 + n));
+    cielo += mix(vec3(0.75,0.16,0.42), vec3(0.22,0.3,0.75), n*0.5) * banda * 0.2;
   }
-  gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+  float k = fract(uTm/7.0);
+  vec2 ini = vec2((0.1 + 0.5*azar(vec2(floor(uTm/7.0), 2.0)))*uAsp.x + k*0.6, 0.96 - k*0.3);
+  vec2 dir = normalize(vec2(0.6,-0.3)), r = p - ini;
+  float cola = length(r - dir*clamp(dot(r,dir), -0.1, 0.0));
+  cielo += vec3(1.0,0.88,0.85) * smoothstep(0.004,0.0,cola) * smoothstep(0.0,0.03,k) * smoothstep(0.3,0.14,k);
+  float m1 = 0.36 + 0.045*sin(p.x*9.0+1.0) + 0.02*sin(p.x*23.0);
+  float m2 = 0.27 + 0.05*sin(p.x*6.0+4.0) + 0.012*sin(p.x*31.0);
+  cielo = mix(cielo, vec3(0.19,0.06,0.22), smoothstep(m1+0.004,m1,v.y));
+  cielo = mix(cielo, mix(vec3(0.04,0.015,0.08), vec3(0.11,0.035,0.14), v.y/0.3), smoothstep(m2+0.004,m2,v.y));
+  for (int i = 0; i < 12; i++) {
+    float n = float(i), a = azar(vec2(n,1.3)), e = azar(vec2(n,7.1));
+    vec2 q = vec2((a + 0.02*sin(uTm*0.3+n))*uAsp.x, fract(e + uTm*(0.006+0.008*a)));
+    float rr = 0.008 + 0.022*azar(vec2(n,3.7));
+    cielo += vec3(1.0,0.66,0.36) * smoothstep(rr,rr*0.3,length(p-q)) * (0.13+0.07*sin(uTm+n*2.0));
+  }
+  vec3 noche = mix(vec3(0.085,0.025,0.085), vec3(0.02,0.015,0.07), v.y);
+  vec3 fondo = mix(noche, cielo, uLuz) + vec3(0.12,0.02,0.06)*uLuz*exp(-d*d*9.0);
+  gl_FragColor = vec4(fondo*(1.0 - 0.9*min(1.0, max(c.r, max(c.g,c.b))*3.0)) + c + b*0.22, 1.0);
+}`);
+
+const atlas = document.createElement('canvas');
+atlas.width = atlas.height = 512;
+const tex = gl.createTexture();
+function pintaAtlas() {
+  const g = atlas.getContext('2d');
+  g.clearRect(0,0,512,512);
+  g.fillStyle = g.strokeStyle = '#fff'; g.lineJoin = 'round';
+  GLIFOS.forEach((ch,i) => { if (ch === '·') return;
+    g.font = '700 64px "Dancing Script", cursive';
+    const m = g.measureText(ch), iz = m.actualBoundingBoxLeft, ar = m.actualBoundingBoxAscent;
+    const w = iz + m.actualBoundingBoxRight, h = ar + m.actualBoundingBoxDescent, k = 54/Math.max(w,h);
+    g.save(); g.translate((i%8)*64+32, Math.floor(i/8)*64+32); g.scale(k,k); g.lineWidth = 5/k;
+    g.strokeText(ch, iz-w/2, ar-h/2); g.fillText(ch, iz-w/2, ar-h/2); g.restore();
+  });
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
   gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 }
-pintaPiel();
-if (document.fonts) document.fonts.load('700 36px "Dancing Script"').then(()=>{pintaPiel(); encuadre();}).catch(()=>{});
-canvas.addEventListener('webglcontextlost', e=>e.preventDefault());
-canvas.addEventListener('webglcontextrestored', ()=>location.reload());
+pintaAtlas();
+if (document.fonts) document.fonts.ready.then(() => encuadre());
+if (document.fonts) document.fonts.load('700 64px "Dancing Script"').then(pintaAtlas).catch(()=>{});
 
-let W,H,escala,centro;
-function encuadre() {
-  W=canvas.clientWidth; H=canvas.clientHeight;
-  const dpr=Math.min(2,window.devicePixelRatio||1);
-  canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
-  const lado=matchMedia('(orientation:landscape) and (max-height:520px)').matches, zona=lado?W*.58:W;
-  let x0=0,y0=1e9,y1=-1e9; const c=Math.cos(PITCH), s=Math.sin(PITCH);
-  for (const p of abiertos) {
-    const y=p[1]-PIV, ny=y*c-p[2]*s, k=8/(8-(y*s+p[2]*c));
-    x0=Math.max(x0,Math.abs(p[0]*k)); y0=Math.min(y0,-ny*k); y1=Math.max(y1,-ny*k);
+const bufP = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, bufP);
+gl.bufferData(gl.ARRAY_BUFFER, datos, gl.STATIC_DRAW);
+const bufI = gl.createBuffer(), aIni = gl.getAttribLocation(flor.p, 'aIni');
+gl.bindBuffer(gl.ARRAY_BUFFER, bufI);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NP*2), gl.DYNAMIC_DRAW);
+const bufQ = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, bufQ);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const attr = ['aPos','aCol','aInfo','aRnd'].map(n => gl.getAttribLocation(flor.p, n));
+
+function destino(w, h, prof) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+  const f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  let r = null;
+  if (prof) {
+    r = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, r);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r);
   }
-  const arriba=lado?14:56, abajo=lado?H-12:H-$('final').offsetHeight-8;
-  escala=Math.max(20, Math.min((abajo-arriba)/(y1-y0), zona*.48/x0));
-  centro=[zona/2,(arriba+abajo)/2-(y0+y1)/2*escala];
+  return {t, f, r, w, h};
 }
-addEventListener('resize',encuadre);
+
+canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+canvas.addEventListener('webglcontextrestored', () => location.reload());
+
+/* ---------- encuadre ---------- */
+let W, H, dpr, escala, centro, escena, b1, b2;
+const PITCH = 0.52, PIV = -0.55;
+function encuadre() {
+  W = canvas.clientWidth; H = canvas.clientHeight;
+  dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(4e6/(W*H)));
+  const lado = matchMedia('(orientation:landscape) and (max-height:520px)').matches;
+  const zona = lado ? W*0.58 : W;
+  canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+  let x0=0, y0=1e9, y1=-1e9;
+  const c = Math.cos(PITCH), s = Math.sin(PITCH);
+  for (const p of pts) {
+    if (p.drift) continue;
+    const y = p.p[1]-PIV, ny = y*c - p.p[2]*s, nz = y*s + p.p[2]*c, k = 8/(8-nz);
+    x0 = Math.max(x0, Math.abs(p.p[0]*k)); y0 = Math.min(y0, -ny*k); y1 = Math.max(y1, -ny*k);
+  }
+  const arriba = lado ? 18 : Math.max(H*0.06, 36), abajo = lado ? H - 14 : H - $('final').offsetHeight - 22;
+  escala = Math.max(20, Math.min((abajo-arriba)/(y1-y0), zona*0.47/x0));
+  centro = [zona/2, (arriba+abajo)/2 - (y0+y1)/2*escala];
+  for (const d of [escena,b1,b2]) if (d) { gl.deleteTexture(d.t); gl.deleteFramebuffer(d.f); if (d.r) gl.deleteRenderbuffer(d.r); }
+  escena = destino(canvas.width, canvas.height, true);
+  const bw = Math.max(2, canvas.width>>2), bh = Math.max(2, canvas.height>>2);
+  b1 = destino(bw,bh); b2 = destino(bw,bh);
+}
+addEventListener('resize', encuadre);
 encuadre();
 
 /* ---------- efectos de sonido: temblor, derrumbe y construcción ---------- */
@@ -535,15 +856,27 @@ const PARRAFOS = [
 ];
 const texto = $('texto'), seguir = $('seguir'), puntos = $('puntos'), fr = $('frase');
 PARRAFOS.forEach(() => puntos.appendChild(document.createElement('i')));
+let frase = [0, 1];
 function pintaFrase() {
-  fr.textContent='';
-  for (const ch of 'Even from afar') {
-    const l=document.createElement('span'); l.textContent=ch===' '?'\u00a0':ch;
-    l.style.setProperty('--d',Math.random()*.6+'s');
-    l.style.setProperty('--x',(Math.random()-.5)*30+'vw');
-    l.style.setProperty('--r',(Math.random()-.5)*150+'deg');
-    fr.appendChild(l);
+  const w = Math.min(innerWidth*0.96, 900), g = fr.getContext('2d'), F = '"Great Vibes", cursive';
+  g.font = '100px ' + F;
+  const px = Math.min(190, 86*w/g.measureText('Even from afar').width), h = Math.ceil(px*1.9), k = Math.min(2, devicePixelRatio || 1);
+  fr.width = w*k; fr.height = h*k; fr.style.width = w+'px'; fr.style.height = h+'px';
+  g.scale(k,k); g.font = px + 'px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffdbe3'; g.shadowColor = '#ff2a58'; g.shadowBlur = 22*k;
+  g.fillText('Even from afar', w/2, h/2); g.fillText('Even from afar', w/2, h/2);
+}
+/* cada letrita nace en un punto del trazo de la frase */
+function muestrear() {
+  const c = fr.getBoundingClientRect(), d = fr.getContext('2d').getImageData(0,0,fr.width,fr.height).data, ok = [];
+  for (let y = 0; y < fr.height; y += 2) for (let x = 0; x < fr.width; x += 2) if (d[(y*fr.width+x)*4+3] > 170) ok.push([x,y]);
+  const e = c.width/fr.width, ini = new Float32Array(NP*2);
+  for (let i = 0; i < NP; i++) {
+    const [x,y] = ok[Math.floor(Math.random()*ok.length)] || [fr.width/2, fr.height/2];
+    ini[i*2] = c.left + x*e; ini[i*2+1] = c.top + y*e;
   }
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufI); gl.bufferData(gl.ARRAY_BUFFER, ini, gl.DYNAMIC_DRAW);
+  frase = [c.left, c.width];
 }
 if (document.fonts) document.fonts.load('100px "Great Vibes"').catch(()=>{});
 
@@ -573,6 +906,7 @@ function escribir(n) {
   reloj = setInterval(() => { letras[escritas++].classList.add('on'); if (escritas >= letras.length) terminar(); }, 34);
 }
 function estallar() {
+  muestrear();
   fr.className = 'tiembla';
   sonar('tension'); musicaA(MUSICA_BAJA);
   const vibrar = p => { try { if (!mudo && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
@@ -584,7 +918,7 @@ function estallar() {
     musicaA(MUSICA_ALTA*0.5, 3, 1.5); musicaA(MUSICA_ALTA, T_FIN + 2, 1.5);
     inicio = performance.now(); giro = vel = inclina = velY = 0; zoom = 1;
     sonar('estallido'); sonar('florecer', T_FIN);
-    luego(3, () => $('bloom').classList.add('fuera'));
+    luego(1.4, () => $('bloom').classList.add('fuera'));
     luego(T_FIN + 0.2, () => { $('final').classList.add('ver'); firmar(1.2); });
   });
 }
@@ -607,7 +941,7 @@ function comenzar() {
   canvas.classList.remove('sismo');
   temporizadores.forEach(clearTimeout); temporizadores = [];
   inicio = null;
-  fr.className = ''; fr.textContent = '';
+  fr.className = ''; fr.width = fr.width;
   $('bloom').classList.add('fuera');
   $('final').classList.remove('ver'); firmar(null);
   $('inicio').classList.add('fuera');
@@ -621,24 +955,66 @@ $('repetir').addEventListener('click', comenzar);
 $('carta').addEventListener('click', () => { if (letras.length) avanzar(); });
 
 /* ---------- dibujo ---------- */
-let mx=0,my=0,sx=0,sy=0;
+function quad(prog, dest) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dest ? dest.f : null);
+  gl.viewport(0,0, dest ? dest.w : canvas.width, dest ? dest.h : canvas.height);
+  gl.useProgram(prog.p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufQ);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+}
+let mx=0, my=0, sx=0, sy=0;
 function cuadro(ahora) {
-  const t=inicio===null?-1:(ahora-inicio)/1000;
-  if (!dedos.size) { giro+=vel; vel*=.93; inclina+=velY; velY*=.93; }
-  inclina=clamp(inclina,-.7,.6);
-  // resorte: los pétalos se quedan atrás y rebotan al mover la flor
-  sx=(sx+(clamp(-vel*7,-.7,.7)-mx)*.09)*.9; mx+=sx;
-  sy=(sy+(clamp(velY*7,-.6,.6)-my)*.09)*.9; my+=sy;
-  if (dedos.size) { vel*=.85; velY*=.85; }
-  gl.viewport(0,0,canvas.width,canvas.height);
-  gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  if (t>=0) {
-    gl.enable(gl.DEPTH_TEST);
-    gl.uniform1f(uni.uT,t); gl.uniform1f(uni.uYaw,giro+Math.sin(t*.42)*.38); gl.uniform1f(uni.uPitch,PITCH+inclina);
-    gl.uniform1f(uni.uEscala,escala*zoom); gl.uniform2f(uni.uRes,W,H);
-    gl.uniform2f(uni.uCentro,centro[0],centro[1]); gl.uniform2f(uni.uMov,mx,my);
-    gl.drawElements(gl.TRIANGLES,I.length,gl.UNSIGNED_SHORT,0);
+  const t = inicio === null ? -1 : (ahora - inicio)/1000;
+  if (!dedos.size) { giro += vel; vel *= 0.93; inclina += velY; velY *= 0.93; }
+  inclina = clamp(inclina, -1.9, 1.15);
+  sx = (sx + (clamp(-vel*7, -0.7, 0.7) - mx)*0.09)*0.9; mx += sx;
+  sy = (sy + (clamp(velY*7, -0.6, 0.6) - my)*0.09)*0.9; my += sy;
+  if (dedos.size) { vel *= 0.85; velY *= 0.85; }
+  const vaiven = Math.sin(Math.max(0,t)*0.42)*0.38;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, escena.f);
+  gl.viewport(0,0,escena.w,escena.h);
+  gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(flor.p);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufP);
+  [[3,0],[3,3],[4,6],[3,10]].forEach(([n,off],i) => {
+    gl.enableVertexAttribArray(attr[i]);
+    gl.vertexAttribPointer(attr[i], n, gl.FLOAT, false, STRIDE*4, off*4);
+  });
+  const u = flor.u;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(u.uAtlas,0);
+  gl.uniform1f(u.uT, t); gl.uniform1f(u.uAmb, ahora/1000); gl.uniform1f(u.uVuelo, VUELO);
+  gl.uniform1f(u.uYaw, giro + vaiven); gl.uniform1f(u.uPitch, PITCH + inclina);
+  gl.uniform1f(u.uEscala, escala*zoom); gl.uniform1f(u.uDpr, dpr);
+  gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uCentro, centro[0], centro[1]);
+  gl.uniform2f(u.uFrase, frase[0], frase[1]); gl.uniform2f(u.uMov, mx, my);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufI);
+  gl.enableVertexAttribArray(aIni);
+  gl.vertexAttribPointer(aIni, 2, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.POINTS, 0, NP);
+  [...attr, aIni].forEach(a => gl.disableVertexAttribArray(a));
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+
+  let origen = escena;
+  for (let paso = 0; paso < 2; paso++) {
+    quad(desenfoque, b1); gl.bindTexture(gl.TEXTURE_2D, origen.t);
+    gl.uniform2f(desenfoque.u.uD, (paso+1)/b1.w, 0); gl.drawArrays(gl.TRIANGLES,0,3);
+    quad(desenfoque, b2); gl.bindTexture(gl.TEXTURE_2D, b1.t);
+    gl.uniform2f(desenfoque.u.uD, 0, (paso+1)/b1.h); gl.drawArrays(gl.TRIANGLES,0,3);
+    origen = b2;
   }
+  quad(mezcla, null);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b2.t);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, escena.t);
+  gl.uniform1i(mezcla.u.uT,0); gl.uniform1f(mezcla.u.uTm, ahora/1000); gl.uniform1i(mezcla.u.uB,1);
+  gl.uniform1f(mezcla.u.uLuz, 0.7 + 0.3*smooth((t - T_ARMA - 1)/6));
+  gl.uniform2f(mezcla.u.uC, centro[0]/W, 1 - (centro[1] - 1.3*escala)/H);
+  gl.uniform2f(mezcla.u.uAsp, W/H, 1);
+  gl.drawArrays(gl.TRIANGLES,0,3);
   requestAnimationFrame(cuadro);
 }
 requestAnimationFrame(cuadro);
